@@ -2,9 +2,9 @@
 
 namespace App\Enums;
 
-enum LessonStatuses
+enum LessonStatuses: string
 {
-    case published;
-    case hide_from_users;
-    case hide_from_all;
+    case published = 'published';
+    case hide_from_users = 'hide_from_users';
+    case hide_from_all = 'hide_from_all';
 }

@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('lessons_shedules', function (Blueprint $table) {
+        Schema::create('lessons_schedules', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('created_by_user_id')->nullable(false);
             $table->unsignedBigInteger('lesson_id')->nullable(false);
@@ -21,7 +21,7 @@ return new class extends Migration
             $table->unsignedInteger('max_students')->nullable(false)->default(1);
         });
 
-        Schema::table('lessons_shedules', function (Blueprint $table) {
+        Schema::table('lessons_schedules', function (Blueprint $table) {
             $table->index(['lesson_id']);
             $table->index(['created_by_user_id']);
             $table->index(['room_number']);
@@ -36,7 +36,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('lessons_shedules', function (Blueprint $table) {
+        Schema::table('lessons_schedules', function (Blueprint $table) {
             $table->dropForeign(['created_by_user_id']);
             $table->dropForeign(['lesson_id']);
             $table->dropIfExists();

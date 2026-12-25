@@ -14,15 +14,16 @@ return new class extends Migration
         Schema::create('lesson_users_registrations', function (Blueprint $table) {
             $table->id();
             $table->timestamp('created_at')->useCurrent();
-            $table->unsignedBigInteger('sheduled_lesson_id');
+            $table->unsignedBigInteger('scheduled_lesson_id');
             $table->unsignedBigInteger('user_id');
             $table->text('comment')->nullable(true);
         });
 
         Schema::table('lesson_users_registrations', function (Blueprint $table) {
-            $table->index(['sheduled_lesson_id']);
+            $table->index(['scheduled_lesson_id']);
             $table->index(['user_id']);
-            $table->foreign('sheduled_lesson_id')->references('id')->on('lessons_shedules');
+            $table->unique(['user_id','scheduled_lesson_id']);
+            $table->foreign('scheduled_lesson_id')->references('id')->on('lessons_schedules');
             $table->foreign('user_id')->references('id')->on('users');
         });
 
@@ -35,7 +36,7 @@ return new class extends Migration
     {
         Schema::table('lesson_users_registrations', function (Blueprint $table) {
             $table->dropForeign(['user_id']);
-            $table->dropForeign(['sheduled_lesson_id']);
+            $table->dropForeign(['scheduled_lesson_id']);
             $table->dropIfExists();
         });
     }
