@@ -61,6 +61,9 @@ class User extends Authenticatable
 
     /**
      * Записи пользователя на занятия.
+     *
+     * Урок, время и комнату подгружать через ->with('schedule.lesson'):
+     * время и комната лежат на проведении, название урока — на самом уроке.
      */
     public function registrations(): HasMany
     {
