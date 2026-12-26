@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Database\Factories\LessonScheduleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -15,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['lesson_id', 'created_by_user_id', 'start_time', 'end_time', 'room_number', 'max_students'])]
 class LessonSchedule extends Model
 {
+    /** @use HasFactory<LessonScheduleFactory> */
+    use HasFactory;
+
     /**
      * Get the attributes that should be cast.
      *

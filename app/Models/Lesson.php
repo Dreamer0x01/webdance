@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\LessonStatuses;
+use Database\Factories\LessonFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 #[Fillable(['status', 'name', 'description', 'administrator_id'])]
 class Lesson extends Model
 {
+    /** @use HasFactory<LessonFactory> */
+    use HasFactory;
+
     /** В таблице нет updated_at — Eloquent заполняет только created_at. */
     const UPDATED_AT = null;
 

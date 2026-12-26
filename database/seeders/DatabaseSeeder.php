@@ -2,10 +2,15 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Сидер по умолчанию: его запускает `php artisan db:seed`, в том числе на боевой базе.
+ *
+ * Поэтому здесь только обязательные данные. Демонстрационные подключаются
+ * отдельно через TestingSeeder, чтобы не попасть в продакшен.
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
@@ -15,11 +20,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->call(RequiredDataSeeder::class);
     }
 }

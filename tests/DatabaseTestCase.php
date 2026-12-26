@@ -1,0 +1,46 @@
+<?php
+
+namespace Tests;
+
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use RuntimeException;
+
+/**
+ * Базовый класс для тестов, которым нужна база данных.
+ *
+ * Вынесен отдельно от Tests\TestCase намеренно: если подключить RefreshDatabase там,
+ * то и юнит-тесты, которым база не нужна, начнут гонять migrate:fresh.
+ */
+abstract class DatabaseTestCase extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Сидер прогоняется один раз за весь прогон — сразу после migrate:fresh
+     * и до начала транзакций, поэтому его данные видны всем тестам
+     * и между тестами не откатываются.
+     */
+    protected string $seeder = TestingSeeder::class;
+
+    /**
+     * Защита от прогона миграций по боевой базе.
+     *
+     * Это хук самого RefreshDatabase, он вызывается до migrate:fresh. Одноимённый
+     * метод класса имеет приоритет над методом трейта, поэтому пустая заглушка
+     * из RefreshDatabase подменяется этой проверкой.
+     */
+    protected function beforeRefreshingDatabase(): void
+    {
+        $connection = config('database.default');
+        $database = config("database.connections.{$connection}.database");
+
+        if (! str_ends_with((string) $database, '_testing')) {
+            throw new RuntimeException(
+                "Тесты подключены к базе «{$database}» через подключение «{$connection}», "
+                .'а ожидалась база с суффиксом _testing: migrate:fresh удалил бы все её таблицы. '
+                .'Проверьте DB_CONNECTION в phpunit.xml и переменные DB_TEST_* в .env.'
+            );
+        }
+    }
+}
