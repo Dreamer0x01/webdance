@@ -97,6 +97,8 @@ class JwtService
 
         $stored = RefreshToken::where('jti', $payload->jti)->first();
 
+        /** @var RefreshToken $stored */
+
         if ($stored === null || ! $stored->isUsable()) {
             throw new RuntimeException('Токен обновления отозван или уже использован.');
         }
