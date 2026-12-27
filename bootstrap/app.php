@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureGroupAdmin;
+use App\Http\Middleware\JwtAuthenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +14,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Опознание по токенам нужно на каждой странице: и защищённые разделы,
+        // и личный кабинет для гостя опираются на его результат.
+        $middleware->web(append: [
+            JwtAuthenticate::class,
+        ]);
+
+        $middleware->alias([
+            'group.admin' => EnsureGroupAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
