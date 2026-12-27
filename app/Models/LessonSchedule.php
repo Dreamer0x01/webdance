@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Table('lessons_schedules')]
 #[WithoutTimestamps]
-#[Fillable(['lesson_id', 'created_by_user_id', 'start_time', 'end_time', 'room_number', 'max_students'])]
+#[Fillable(['lesson_id', 'created_by_user_id', 'start_time', 'end_time', 'room_id', 'max_students', 'price'])]
 class LessonSchedule extends Model
 {
     /** @use HasFactory<LessonScheduleFactory> */
@@ -30,9 +30,17 @@ class LessonSchedule extends Model
         return [
             'start_time' => 'datetime',
             'end_time' => 'datetime',
-            'room_number' => 'integer',
             'max_students' => 'integer',
+            'price' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Зал, в котором проходит занятие.
+     */
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(Room::class);
     }
 
     /**

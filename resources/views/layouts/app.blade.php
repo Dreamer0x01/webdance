@@ -4,9 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Webdance')</title>
-    {{-- Bootstrap подключён с CDN намеренно: ставить его в сборку Vite ради
-         нескольких форм незачем, а JavaScript здесь не используется вовсе. --}}
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    {{-- Библиотеки лежат в public/vendor и отдаются своим же сервером: ни CDN,
+         ни сборщика. Обновление — замена файла. --}}
+    <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/datatables/css/dataTables.bootstrap5.min.css') }}" rel="stylesheet">
+    @stack('styles')
 </head>
 <body class="bg-body-tertiary">
 <nav class="navbar navbar-expand bg-white border-bottom mb-4">
@@ -56,5 +58,11 @@
 
     @yield('content')
 </main>
+
+<script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
+<script src="{{ asset('vendor/datatables/js/dataTables.min.js') }}"></script>
+<script src="{{ asset('vendor/datatables/js/dataTables.bootstrap5.min.js') }}"></script>
+@stack('scripts')
 </body>
 </html>

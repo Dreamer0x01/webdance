@@ -41,7 +41,7 @@ class LessonRelationsTest extends DatabaseTestCase
 
         $this->assertSame('2027-01-01 12:00:00', $schedule->start_time->toDateTimeString());
         $this->assertSame('2027-01-01 13:00:00', $schedule->end_time->toDateTimeString());
-        $this->assertSame(1, $schedule->room_number);
+        $this->assertSame(1, $schedule->room->number);
 
         $firstUser = User::where('email', 'dance_user@svsft.com')->sole();
 
@@ -59,14 +59,14 @@ class LessonRelationsTest extends DatabaseTestCase
         $hipHop = Lesson::where('name', 'Хип-хоп')->sole();
         $anna = User::where('email', 'anna@svsft.com')->sole();
 
-        $registrations = $hipHop->registrations()->with(['user', 'schedule'])->get();
+        $registrations = $hipHop->registrations()->with(['user', 'schedule.room'])->get();
 
         $annaRows = $registrations->where('user_id', $anna->id);
 
         $this->assertCount(2, $annaRows, 'Анна должна встречаться по строке на каждое проведение');
         $this->assertEqualsCanonicalizing(
             [3, 5],
-            $annaRows->pluck('schedule.room_number')->all(),
+            $annaRows->pluck('schedule.room.number')->all(),
             'Два проведения Анны идут в разных комнатах',
         );
 
@@ -126,7 +126,7 @@ class LessonRelationsTest extends DatabaseTestCase
         $schedules = $anna->scheduledLessons()->orderBy('start_time')->get();
 
         $this->assertCount(2, $schedules);
-        $this->assertSame([3, 5], $schedules->pluck('room_number')->all());
+        $this->assertSame([3, 5], $schedules->pluck('room.number')->all());
         $this->assertSame(
             ['Хожу по понедельникам', 'И по средам тоже'],
             $schedules->pluck('pivot.comment')->all(),

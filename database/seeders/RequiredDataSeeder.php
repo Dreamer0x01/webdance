@@ -7,10 +7,12 @@ use App\Enums\UserTypes;
 use App\Models\Lesson;
 use App\Models\LessonRegistration;
 use App\Models\LessonSchedule;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Обязательные данные, которые должны быть в любой базе проекта, включая боевую.
@@ -59,6 +61,8 @@ class RequiredDataSeeder extends Seeder
             ],
         );
 
+        $rooms = $this->upsertRooms();
+
         $schedule = LessonSchedule::firstOrCreate(
             [
                 'lesson_id' => $lesson->id,
@@ -67,8 +71,9 @@ class RequiredDataSeeder extends Seeder
             [
                 'created_by_user_id' => $admin->id,
                 'end_time' => Carbon::parse('2027-01-01 13:00:00'),
-                'room_number' => 1,
+                'room_id' => $rooms->firstWhere('number', 1)->id,
                 'max_students' => 20,
+                'price' => config('studio.default_price'),
             ],
         );
 
@@ -76,6 +81,31 @@ class RequiredDataSeeder extends Seeder
             'scheduled_lesson_id' => $schedule->id,
             'user_id' => $firstUser->id,
         ]);
+    }
+
+    /**
+     * Залы студии — справочник, без которого занятие некуда поставить.
+     *
+     * @return Collection<int, Room>
+     */
+    private function upsertRooms(): Collection
+    {
+        $rooms = [
+            ['number' => 1, 'name' => 'Большой', 'capacity' => 25],
+            ['number' => 2, 'name' => 'Малый', 'capacity' => 12],
+            ['number' => 3, 'name' => 'Зеркальный', 'capacity' => 20],
+            ['number' => 4, 'name' => 'Угловой', 'capacity' => 10],
+            ['number' => 5, 'name' => 'Балетный', 'capacity' => 16],
+        ];
+
+        return collect($rooms)->map(fn (array $room) => Room::firstOrCreate(
+            ['number' => $room['number']],
+            [
+                'name' => $room['name'],
+                'capacity' => $room['capacity'],
+                'description' => "{$room['name']} зал студии, вмещает {$room['capacity']} человек.",
+            ],
+        ));
     }
 
     /**

@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureGroupAdmin;
 use App\Http\Middleware\JwtAuthenticate;
 use App\Services\Auth\JwtService;
 use App\Services\Auth\TokenCookies;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             JwtAuthenticate::class,
         ]);
+
+        /*
+         * Без этого штатный auth проверяет пользователя раньше, чем JwtAuthenticate
+         * успевает его опознать, и любой защищённый маршрут отвечает 401.
+         *
+         * Ориентир — контракт-маркер AuthenticatesRequests, а не класс Authenticate:
+         * в списке приоритетов фреймворка стоит именно он, и указание конкретного
+         * класса молча отправляет middleware в конец списка.
+         */
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: JwtAuthenticate::class,
+        );
 
         $middleware->alias([
             'group.admin' => EnsureGroupAdmin::class,

@@ -4,54 +4,70 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserTypes;
 use App\Models\LessonRegistration;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Личный кабинет. Доступен всем: гостю сообщает, что он не авторизован.
+ * Личный кабинет. Вид зависит от роли: посетителю — расписание и его записи,
+ * администратору — управление занятиями и проведениями.
  */
 class DashboardController extends Controller
 {
     /**
-     * Данные кабинета — свои для пользователя и для администратора.
+     * Выбрать кабинет под роль посетителя.
      */
     public function index(): View
     {
         $user = Auth::user();
 
         if ($user === null) {
-            return view('dashboard', ['user' => null]);
+            return view('dashboard.guest');
         }
 
-        $data = [
+        return $user->user_type === UserTypes::group_admin
+            ? view('dashboard.admin', $this->adminData($user))
+            : view('dashboard.user', $this->userData($user));
+    }
+
+    /**
+     * Данные кабинета посетителя: его записи плюс таблица доступных занятий,
+     * которую страница подгружает отдельным запросом.
+     */
+    private function userData(User $user): array
+    {
+        return [
             'user' => $user,
-            // Название занятия лежит на самом занятии, время и комната — на проведении.
+            // Название занятия лежит на самом занятии, время и зал — на проведении.
             'registrations' => $user->registrations()
-                ->with('schedule.lesson')
+                ->with(['schedule.lesson', 'schedule.room'])
                 ->get()
                 ->sortBy(fn (LessonRegistration $registration) => $registration->schedule->start_time),
         ];
+    }
 
-        if ($user->user_type === UserTypes::group_admin) {
-            $data['administeredLessons'] = $user->administeredLessons()
+    /**
+     * Данные кабинета администратора: его занятия, их проведения и записи на них.
+     */
+    private function adminData(User $user): array
+    {
+        return [
+            'user' => $user,
+            'administeredLessons' => $user->administeredLessons()
                 ->withCount('schedules')
                 ->orderBy('name')
-                ->get();
-
-            $data['createdSchedules'] = $user->createdSchedules()
-                ->with('lesson')
+                ->get(),
+            'createdSchedules' => $user->createdSchedules()
+                ->with(['lesson', 'room'])
                 ->withCount('registrations')
                 ->orderBy('start_time')
-                ->get();
-
+                ->get(),
             // Записи посетителей на занятия, за которые отвечает этот администратор.
-            $data['lessonRegistrations'] = LessonRegistration::query()
+            'lessonRegistrations' => LessonRegistration::query()
                 ->whereHas('schedule.lesson', fn ($query) => $query->where('administrator_id', $user->id))
-                ->with(['user', 'schedule.lesson'])
+                ->with(['user', 'schedule.lesson', 'schedule.room'])
                 ->get()
-                ->sortBy(fn (LessonRegistration $registration) => $registration->schedule->start_time);
-        }
-
-        return view('dashboard', $data);
+                ->sortBy(fn (LessonRegistration $registration) => $registration->schedule->start_time),
+        ];
     }
 }

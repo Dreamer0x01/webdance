@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Lesson;
 use App\Models\LessonSchedule;
+use App\Models\Room;
 use App\Models\User;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -29,8 +30,9 @@ class LessonScheduleFactory extends Factory
             'created_by_user_id' => User::factory()->groupAdmin(),
             'start_time' => $start,
             'end_time' => $start->copy()->addHour(),
-            'room_number' => fake()->numberBetween(1, 10),
+            'room_id' => Room::factory(),
             'max_students' => fake()->numberBetween(6, 20),
+            'price' => fake()->randomElement([800, 1000, 1200, 1500]),
         ];
     }
 
@@ -48,12 +50,30 @@ class LessonScheduleFactory extends Factory
     }
 
     /**
-     * Провести занятие в конкретной комнате.
+     * Провести занятие в конкретном зале.
+     *
+     * Принимает и готовый зал, и его номер: по номеру зал подбирается
+     * из справочника либо заводится, чтобы сидеры и тесты оставались краткими.
      */
-    public function inRoom(int $number): static
+    public function inRoom(Room|int $room): static
+    {
+        $room = $room instanceof Room ? $room : Room::firstOrCreate(
+            ['number' => $room],
+            ['name' => 'Зал №'.$room, 'capacity' => 20],
+        );
+
+        return $this->state(fn (array $attributes) => [
+            'room_id' => $room->id,
+        ]);
+    }
+
+    /**
+     * Стоимость занятия.
+     */
+    public function price(float $price): static
     {
         return $this->state(fn (array $attributes) => [
-            'room_number' => $number,
+            'price' => $price,
         ]);
     }
 
