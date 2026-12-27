@@ -2,10 +2,13 @@
 
 use App\Http\Middleware\EnsureGroupAdmin;
 use App\Http\Middleware\JwtAuthenticate;
+use App\Services\Auth\JwtService;
+use App\Services\Auth\TokenCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,4 +31,45 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        /*
+         * Устаревший CSRF-токен — частый случай, а не сбой: сессия живёт 120 минут,
+         * а refresh-токен 10 дней, поэтому на давно открытой вкладке страница ещё
+         * считается авторизованной, но её скрытый токен уже мёртв. Без этого
+         * обработчика пользователь получал голое исключение и застревал
+         * на адресе отправки формы.
+         *
+         * Ловим по статусу, а не по TokenMismatchException: Handler::render()
+         * прогоняет исключение через prepareException() раньше пользовательских
+         * колбэков, и к этому моменту оно уже HttpException с кодом 419.
+         */
+        $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+                return null;
+            }
+
+            // Выход устаревшей формой — всё равно выход: отзываем токены и уводим на вход.
+            if ($request->routeIs('logout')) {
+                $refreshToken = $request->cookie(config('jwt.cookies.refresh'));
+
+                if (is_string($refreshToken) && $refreshToken !== '') {
+                    app(JwtService::class)->revokeRefreshToken($refreshToken);
+                }
+
+                $response = redirect()->route('login')
+                    ->with('status', 'Сессия истекла, вы вышли из системы.');
+
+                foreach (app(TokenCookies::class)->forgotten() as $cookie) {
+                    $response->withCookie($cookie);
+                }
+
+                return $response;
+            }
+
+            // Остальные формы возвращаем пользователю с заполненными полями:
+            // страница перерисуется со свежим токеном, и отправку можно повторить.
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('warning', 'Страница была открыта слишком долго. Проверьте данные и отправьте форму ещё раз.');
+        });
     })->create();

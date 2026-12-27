@@ -6,6 +6,9 @@ use App\Enums\UserTypes;
 use App\Models\RefreshToken;
 use App\Models\User;
 use App\Services\Sms\StubSmsCodeProvider;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Tests\DatabaseTestCase;
 
 /**
@@ -194,6 +197,60 @@ class AuthFlowTest extends DatabaseTestCase
             RefreshToken::where('user_id', $user->id)->whereNull('revoked_at')->count(),
             'После выхода действующих токенов обновления быть не должно',
         );
+    }
+
+    /**
+     * Выход устаревшей формой: CSRF-токен протух, но выйти всё равно нужно.
+     *
+     * Сквозным запросом эту ветку не проверить — PreventRequestForgery пропускает
+     * проверку, когда приложение запущено тестами, поэтому исключение отдаём
+     * штатному обработчику напрямую.
+     */
+    public function test_expired_csrf_on_logout_logs_user_out(): void
+    {
+        $user = User::factory()->create([
+            'phone' => '+79200000020',
+            'password' => 'secret-pass',
+        ]);
+
+        $this->loginAs($user);
+        $this->startSession();
+
+        $request = Request::create('/logout', 'POST');
+        $request->setRouteResolver(fn () => app('router')->getRoutes()->match($request));
+
+        $response = app(ExceptionHandler::class)
+            ->render($request, new TokenMismatchException('CSRF token mismatch.'));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(route('login'), $response->headers->get('Location'));
+
+        // Cookie с токенами стираются: значение пустое, срок в прошлом.
+        $names = collect($response->headers->getCookies())->map(fn ($cookie) => $cookie->getName());
+        $this->assertTrue($names->contains(config('jwt.cookies.access')));
+        $this->assertTrue($names->contains(config('jwt.cookies.refresh')));
+    }
+
+    /**
+     * Прочие формы возвращаются пользователю с данными и предупреждением,
+     * чтобы отправку можно было повторить со свежим токеном.
+     */
+    public function test_expired_csrf_on_other_forms_returns_back(): void
+    {
+        $this->startSession();
+
+        $request = Request::create('/register', 'POST', ['email' => 'kept@svsft.com']);
+        $request->setRouteResolver(fn () => app('router')->getRoutes()->match($request));
+
+        $response = app(ExceptionHandler::class)
+            ->render($request, new TokenMismatchException('CSRF token mismatch.'));
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertSame(
+            'Страница была открыта слишком долго. Проверьте данные и отправьте форму ещё раз.',
+            session('warning'),
+        );
+        $this->assertSame('kept@svsft.com', session('_old_input')['email'] ?? null);
     }
 
     /**

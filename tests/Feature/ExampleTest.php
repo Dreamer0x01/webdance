@@ -16,4 +16,13 @@ class ExampleTest extends TestCase
 
         $response->assertRedirect(route('dashboard'));
     }
+
+    /**
+     * Обработчик устаревшего CSRF-токена ловит только статус 419:
+     * обычные ошибки должны отрабатывать штатно.
+     */
+    public function test_unknown_page_still_returns_404(): void
+    {
+        $this->get('/no-such-page')->assertNotFound();
+    }
 }

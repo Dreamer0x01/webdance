@@ -20,16 +20,19 @@ class AdminUsersTest extends DatabaseTestCase
     }
 
     /**
-     * Обычный пользователь получает отказ.
+     * Обычного пользователя уводит в кабинет с пояснением, а не на голый 403.
      */
-    public function test_simple_user_is_forbidden(): void
+    public function test_simple_user_is_sent_back_to_dashboard(): void
     {
         $cookies = $this->loginAs(User::factory()->create([
             'phone' => '+79110000011',
             'password' => 'secret-pass',
         ]));
 
-        $this->withCookies($cookies)->get('/admin/users')->assertForbidden();
+        $this->withCookies($cookies)
+            ->get('/admin/users')
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('warning', 'Этот раздел доступен только администраторам.');
     }
 
     /**

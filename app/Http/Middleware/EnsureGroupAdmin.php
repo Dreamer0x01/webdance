@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Пускает дальше только администраторов группы.
  *
- * Гостя отправляет на вход, обычного пользователя — на 403: он уже опознан,
- * и повторный вход ничего не изменит.
+ * Гостя отправляет на вход, обычного пользователя — в личный кабинет с пояснением:
+ * голый 403 посреди работы выглядит как поломка, хотя дело всего лишь в роли.
  */
 class EnsureGroupAdmin
 {
@@ -29,7 +29,10 @@ class EnsureGroupAdmin
             return redirect()->route('login')->with('status', 'Войдите, чтобы открыть эту страницу.');
         }
 
-        abort_if($user->user_type !== UserTypes::group_admin, 403, 'Страница доступна только администраторам.');
+        if ($user->user_type !== UserTypes::group_admin) {
+            return redirect()->route('dashboard')
+                ->with('warning', 'Этот раздел доступен только администраторам.');
+        }
 
         return $next($request);
     }
