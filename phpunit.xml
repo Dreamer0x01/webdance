@@ -27,6 +27,10 @@
              поэтому здесь нет ни пароля, ни хоста — только выбор подключения. -->
         <env name="DB_CONNECTION" value="mysql_testing"/>
         <env name="DB_TEST_URL" value=""/>
+        <!-- Скомпилированные шаблоны тестов складываем отдельно: иначе они попадают
+             в общий storage/framework/views вперемешку с файлами веб-сервера, и тот
+             падает на touch() по чужому файлу — utime разрешён только владельцу. -->
+        <env name="VIEW_COMPILED_PATH" value="storage/framework/testing/views"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

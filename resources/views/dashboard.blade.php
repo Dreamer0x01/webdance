@@ -47,7 +47,7 @@
 
         <div class="card mb-4">
             <div class="card-body">
-                <h2 class="h6 text-secondary text-uppercase mb-3">Мои занятия</h2>
+                <h2 class="h6 text-secondary text-uppercase mb-3">Мои записи на занятия</h2>
 
                 @forelse ($registrations as $registration)
                     @if ($loop->first)
@@ -79,6 +79,20 @@
                 @endforelse
             </div>
         </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h6 text-secondary text-uppercase mb-3">Доступные занятия</h2>
+                <div class="row">
+                    <div class="col-12">
+                        {{-- вот сюда впиливаем datatable.js --}}
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+
 
         @if ($user->user_type === \App\Enums\UserTypes::group_admin)
             <div class="card mb-4">
