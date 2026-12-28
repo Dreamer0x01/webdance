@@ -38,7 +38,13 @@
                         <button type="submit" class="btn btn-primary w-100">Войти</button>
                     </form>
 
-                    <p class="mt-3 mb-0 text-secondary">
+                    <hr class="my-4">
+
+                    <p class="mb-0 text-secondary">
+                        Не знаете пароль?
+                        <a href="{{ route('login.code') }}">Войти по коду из СМС</a>
+                    </p>
+                    <p class="mb-0 text-secondary">
                         Нет учётной записи? <a href="{{ route('register') }}">Зарегистрироваться</a>
                     </p>
                 </div>

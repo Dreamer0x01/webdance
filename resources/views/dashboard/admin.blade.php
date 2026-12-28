@@ -94,6 +94,9 @@
                                 {{ $schedule->registrations_count }} / {{ $schedule->max_students }}
                             </td>
                             <td class="text-end text-nowrap">
+                                <a href="{{ route('admin.schedules.qr', $schedule) }}"
+                                   class="btn btn-sm btn-outline-secondary">Ссылка и QR</a>
+
                                 <a href="{{ route('admin.schedules.edit', $schedule) }}"
                                    class="btn btn-sm btn-outline-primary">Изменить</a>
 
@@ -131,6 +134,7 @@
                             <th>Занятие</th>
                             <th>Когда</th>
                             <th>Зал</th>
+                            <th>Оплата</th>
                             <th>Комментарий</th>
                         </tr>
                         </thead>
@@ -141,6 +145,12 @@
                             <td>{{ $registration->schedule->lesson->name }}</td>
                             <td class="text-nowrap">{{ $registration->schedule->start_time->format('d.m.Y H:i') }}</td>
                             <td>№{{ $registration->schedule->room->number }}</td>
+                            <td>
+                                @include('dashboard.partials.payment-state', [
+                                    'registration' => $registration,
+                                    'withAction' => false,
+                                ])
+                            </td>
                             <td class="text-secondary">{{ $registration->comment ?? '—' }}</td>
                         </tr>
                 @if ($loop->last)

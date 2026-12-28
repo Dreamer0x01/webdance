@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 #[Table('lessons_schedules')]
 #[WithoutTimestamps]
@@ -19,6 +20,17 @@ class LessonSchedule extends Model
 {
     /** @use HasFactory<LessonScheduleFactory> */
     use HasFactory;
+
+    /**
+     * Метка для публичной ссылки проставляется сама: её не должно быть
+     * ни в формах, ни в #[Fillable] — иначе её можно было бы подменить запросом.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (LessonSchedule $schedule): void {
+            $schedule->uuid ??= (string) Str::uuid();
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

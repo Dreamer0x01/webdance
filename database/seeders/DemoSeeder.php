@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Lesson;
 use App\Models\LessonRegistration;
 use App\Models\LessonSchedule;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -70,11 +71,15 @@ class DemoSeeder extends Seeder
         ]);
 
         // Ключевая запись демо-данных: один пользователь на двух проведениях.
-        LessonRegistration::factory()->create([
+        $mondayRegistration = LessonRegistration::factory()->create([
             'scheduled_lesson_id' => $monday->id,
             'user_id' => $anna->id,
             'comment' => 'Хожу по понедельникам',
         ]);
+
+        // Понедельник Анна уже оплатила, среда остаётся неоплаченной —
+        // так в кабинете видны оба состояния сразу.
+        Payment::factory()->forRegistration($mondayRegistration)->paid()->create();
 
         LessonRegistration::factory()->create([
             'scheduled_lesson_id' => $wednesday->id,

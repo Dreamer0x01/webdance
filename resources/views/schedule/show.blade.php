@@ -52,15 +52,37 @@
                             @endif
                         </div>
 
-                        <form method="POST" action="{{ route('schedule.unregister', $schedule) }}">
-                            @csrf
-                            @method('DELETE')
+                        @if ($holdingPayment !== null)
+                            {{-- Оплаченную запись отменять нельзя, пока оплата не отвязана:
+                                 сначала возврат или перепривязка к другому занятию. --}}
+                            <div class="alert alert-warning mb-0">
+                                <strong>Отмена записи недоступна.</strong>
+                                По записи есть оплата —
+                                {{ mb_strtolower($holdingPayment->status->label()) }},
+                                {{ (int) $holdingPayment->amount }} ₽
+                                ({{ $holdingPayment->type->label() }}).
+                                Для возврата обратитесь к администратору.
+                                <div class="mt-2">
+                                    <a href="{{ route('dashboard') }}">Вернуться в кабинет</a>
+                                </div>
+                            </div>
+                        @else
+                            <form method="POST" action="{{ route('schedule.unregister', $schedule) }}">
+                                @csrf
+                                @method('DELETE')
 
-                            <p>Отменить запись на это занятие?</p>
+                                <p>Отменить запись на это занятие?</p>
 
-                            <button type="submit" class="btn btn-outline-danger">Да, выписаться</button>
-                            <a href="{{ route('dashboard') }}" class="btn btn-link">Оставить запись</a>
-                        </form>
+                                <button type="submit" class="btn btn-outline-danger">Да, выписаться</button>
+                                <a href="{{ route('dashboard') }}" class="btn btn-link">Оставить запись</a>
+                            </form>
+
+                            <p class="mt-3 mb-0 text-secondary small">
+                                <a href="{{ route('public.schedule.payment', $schedule->uuid) }}">
+                                    Оплатить участие
+                                </a>
+                            </p>
+                        @endif
                     @elseif ($isPast)
                         <div class="alert alert-secondary mb-0">
                             Это занятие уже прошло, запись недоступна.

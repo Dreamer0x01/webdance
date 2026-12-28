@@ -40,7 +40,7 @@ class DashboardController extends Controller
             'user' => $user,
             // Название занятия лежит на самом занятии, время и зал — на проведении.
             'registrations' => $user->registrations()
-                ->with(['schedule.lesson', 'schedule.room'])
+                ->with(['schedule.lesson', 'schedule.room', 'payments'])
                 ->get()
                 ->sortBy(fn (LessonRegistration $registration) => $registration->schedule->start_time),
         ];
@@ -65,7 +65,7 @@ class DashboardController extends Controller
             // Записи посетителей на занятия, за которые отвечает этот администратор.
             'lessonRegistrations' => LessonRegistration::query()
                 ->whereHas('schedule.lesson', fn ($query) => $query->where('administrator_id', $user->id))
-                ->with(['user', 'schedule.lesson', 'schedule.room'])
+                ->with(['user', 'schedule.lesson', 'schedule.room', 'payments'])
                 ->get()
                 ->sortBy(fn (LessonRegistration $registration) => $registration->schedule->start_time),
         ];

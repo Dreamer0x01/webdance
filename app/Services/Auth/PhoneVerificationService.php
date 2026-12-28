@@ -7,14 +7,21 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Session;
 
 /**
- * Подтверждение телефона кодом из СМС на этапе регистрации.
+ * Подтверждение телефона кодом из СМС.
  *
- * Пользователь создаётся только после ввода верного кода, поэтому анкета ждёт
- * своего часа в серверной сессии. Пароль туда кладётся уже хэшированным:
- * сессии хранятся в базе, и открытому паролю там делать нечего.
+ * Обслуживает два сценария — регистрацию и вход, — и держит их порознь:
+ * у каждого свой ключ в сессии, поэтому код, выданный для входа, не засчитается
+ * за подтверждение регистрации и наоборот.
+ *
+ * Полезная нагрузка (у регистрации это анкета) хранится в серверной сессии;
+ * пароль туда кладётся уже хэшированным, потому что сессии лежат в базе.
  */
 class PhoneVerificationService
 {
+    public const PURPOSE_REGISTRATION = 'registration';
+
+    public const PURPOSE_LOGIN = 'login';
+
     private const SESSION_KEY = 'phone_verification';
 
     private const TTL_MINUTES = 10;
@@ -22,16 +29,16 @@ class PhoneVerificationService
     public function __construct(private readonly SmsCodeProvider $codes) {}
 
     /**
-     * Запомнить анкету и выдать код подтверждения.
+     * Запомнить телефон с полезной нагрузкой и выдать код подтверждения.
      */
-    public function start(string $phone, array $registration): string
+    public function start(string $phone, string $purpose, array $payload = []): string
     {
         $code = $this->codes->codeFor($phone);
 
-        Session::put(self::SESSION_KEY, [
+        Session::put($this->key($purpose), [
             'phone' => $phone,
             'code' => $code,
-            'registration' => $registration,
+            'payload' => $payload,
             'expires_at' => Carbon::now()->addMinutes(self::TTL_MINUTES)->getTimestamp(),
         ]);
 
@@ -39,18 +46,18 @@ class PhoneVerificationService
     }
 
     /**
-     * Анкета, ожидающая подтверждения, если срок ещё не вышел.
+     * Данные, ожидающие подтверждения, если срок ещё не вышел.
      */
-    public function pending(): ?array
+    public function pending(string $purpose): ?array
     {
-        $data = Session::get(self::SESSION_KEY);
+        $data = Session::get($this->key($purpose));
 
         if (! is_array($data)) {
             return null;
         }
 
         if (Carbon::createFromTimestamp($data['expires_at'])->isPast()) {
-            $this->forget();
+            $this->forget($purpose);
 
             return null;
         }
@@ -61,18 +68,26 @@ class PhoneVerificationService
     /**
      * Сверить введённый код с ожидаемым.
      */
-    public function check(string $code): bool
+    public function check(string $purpose, string $code): bool
     {
-        $pending = $this->pending();
+        $pending = $this->pending($purpose);
 
         return $pending !== null && hash_equals($pending['code'], $code);
     }
 
     /**
-     * Забыть анкету — после успешной регистрации или отказа от неё.
+     * Забыть ожидание — после успешного подтверждения или отказа от него.
      */
-    public function forget(): void
+    public function forget(string $purpose): void
     {
-        Session::forget(self::SESSION_KEY);
+        Session::forget($this->key($purpose));
+    }
+
+    /**
+     * Ключ сессии для конкретного сценария.
+     */
+    private function key(string $purpose): string
+    {
+        return self::SESSION_KEY.'.'.$purpose;
     }
 }

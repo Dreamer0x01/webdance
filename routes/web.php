@@ -5,7 +5,9 @@ use App\Http\Controllers\Admin\LessonScheduleController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\SmsLoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PublicScheduleController;
 use App\Http\Controllers\ScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,9 +30,29 @@ Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
 /*
+ * Вход по коду из СМС: для тех, кто записался по ссылке из QR-кода и пароля
+ * не знает — учётную запись им завели автоматически.
+ */
+Route::get('/login/code', [SmsLoginController::class, 'create'])->name('login.code');
+Route::post('/login/code', [SmsLoginController::class, 'store'])->name('login.code.store');
+Route::get('/login/code/verify', [SmsLoginController::class, 'showVerify'])->name('login.code.verify');
+Route::post('/login/code/verify', [SmsLoginController::class, 'verify'])->name('login.code.verify.store');
+
+/*
  * Личный кабинет открыт и гостю: страница сама сообщает, что он не авторизован.
  */
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+/*
+ * Публичные страницы проведения: открываются по метке из QR-кода, без входа
+ * в систему. Короткий префикс /s/ — чтобы ссылка в QR-коде была компактной.
+ */
+Route::prefix('s')->name('public.schedule.')->group(function () {
+    Route::get('/{schedule:uuid}', [PublicScheduleController::class, 'show'])->name('show');
+    Route::post('/{schedule:uuid}', [PublicScheduleController::class, 'register'])->name('register');
+    Route::get('/{schedule:uuid}/pay', [PublicScheduleController::class, 'payment'])->name('payment');
+    Route::post('/{schedule:uuid}/pay', [PublicScheduleController::class, 'pay'])->name('pay');
+});
 
 /*
  * Расписание и запись на занятия — только для своих.
@@ -56,5 +78,6 @@ Route::middleware('group.admin')->prefix('admin')->name('admin.')->group(functio
     // Занятия и их проведения в расписании: списки показывает личный кабинет,
     // поэтому отдельные index и show здесь не нужны.
     Route::resource('lessons', LessonController::class)->except(['index', 'show']);
+    Route::get('schedules/{schedule}/qr', [LessonScheduleController::class, 'qr'])->name('schedules.qr');
     Route::resource('schedules', LessonScheduleController::class)->except(['index', 'show']);
 });

@@ -61,7 +61,11 @@ class RegisterController extends Controller
         // Пароль уходит в сессию уже хэшированным: сессии хранятся в базе.
         $data['password'] = Hash::make($data['password']);
 
-        $this->verification->start($data['phone'], $data);
+        $this->verification->start(
+            phone: $data['phone'],
+            purpose: PhoneVerificationService::PURPOSE_REGISTRATION,
+            payload: $data,
+        );
 
         return redirect()->route('register.verify');
     }
@@ -71,7 +75,7 @@ class RegisterController extends Controller
      */
     public function showVerify(): View|RedirectResponse
     {
-        $pending = $this->verification->pending();
+        $pending = $this->verification->pending(PhoneVerificationService::PURPOSE_REGISTRATION);
 
         if ($pending === null) {
             return redirect()->route('register')
@@ -88,25 +92,28 @@ class RegisterController extends Controller
     {
         $request->validate(['code' => ['required', 'string', 'max:10']]);
 
-        $pending = $this->verification->pending();
+        $pending = $this->verification->pending(PhoneVerificationService::PURPOSE_REGISTRATION);
 
         if ($pending === null) {
             return redirect()->route('register')
                 ->withErrors(['phone' => 'Срок подтверждения истёк, заполните анкету заново.']);
         }
 
-        if (! $this->verification->check($request->string('code')->toString())) {
+        if (! $this->verification->check(
+            PhoneVerificationService::PURPOSE_REGISTRATION,
+            $request->string('code')->toString(),
+        )) {
             return back()->withErrors(['code' => 'Неверный код подтверждения.']);
         }
 
         $user = new User;
         $user->forceFill([
-            ...$pending['registration'],
+            ...$pending['payload'],
             'user_type' => UserTypes::simple_user,
             'phone_verified_at' => now(),
         ])->save();
 
-        $this->verification->forget();
+        $this->verification->forget(PhoneVerificationService::PURPOSE_REGISTRATION);
 
         $pair = $this->jwt->issuePair($user);
 

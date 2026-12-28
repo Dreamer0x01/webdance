@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lesson;
 use App\Models\LessonSchedule;
 use App\Models\Room;
+use App\Services\Qr\ScheduleQrCode;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,9 +87,28 @@ class LessonScheduleController extends Controller
     }
 
     /**
+     * Публичная ссылка на проведение и QR-код к ней.
+     */
+    public function qr(LessonSchedule $schedule, ScheduleQrCode $qr): View|RedirectResponse
+    {
+        if ($redirect = $this->denyForeign($schedule)) {
+            return $redirect;
+        }
+
+        $schedule->load(['lesson', 'room']);
+
+        return view('admin.schedules.schedule-qr', [
+            'schedule' => $schedule,
+            'qrUrl' => $qr->url($schedule),
+            'signupUrl' => route('public.schedule.show', $schedule->uuid),
+            'paymentUrl' => route('public.schedule.payment', $schedule->uuid),
+        ]);
+    }
+
+    /**
      * Удалить проведение, если на него никто не записан.
      */
-    public function destroy(LessonSchedule $schedule): RedirectResponse
+    public function destroy(LessonSchedule $schedule, ScheduleQrCode $qr): RedirectResponse
     {
         if ($redirect = $this->denyForeign($schedule)) {
             return $redirect;
@@ -103,6 +123,9 @@ class LessonScheduleController extends Controller
                 .'Сначала отмените их записи.'
             );
         }
+
+        // Картинка QR-кода без проведения не нужна: её адрес больше никуда не ведёт.
+        $qr->forget($schedule);
 
         $schedule->delete();
 

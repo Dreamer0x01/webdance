@@ -85,9 +85,12 @@ class ScheduleController extends Controller
     {
         $schedule->load(['lesson', 'room'])->loadCount('registrations');
 
+        $registration = $this->registrationOf($request, $schedule);
+
         return view('schedule.show', [
             'schedule' => $schedule,
-            'registration' => $this->registrationOf($request, $schedule),
+            'registration' => $registration,
+            'holdingPayment' => $registration?->holdingPayment(),
             'seatsLeft' => max(0, $schedule->max_students - $schedule->registrations_count),
             'weekday' => self::WEEKDAYS[$schedule->start_time->dayOfWeekIso],
         ]);
@@ -131,6 +134,21 @@ class ScheduleController extends Controller
             return redirect()->route('schedule.show', $schedule)
                 ->with('warning', 'Вы не записаны на это занятие.');
         }
+
+        // Пока на записи висит оплата, отменять её нельзя: сначала возврат
+        // или перепривязка оплаты к другому занятию.
+        if ($payment = $registration->holdingPayment()) {
+            return redirect()->route('schedule.show', $schedule)->with(
+                'warning',
+                'Отменить запись нельзя: по ней есть оплата — '
+                .mb_strtolower($payment->status->label()).', '.(int) $payment->amount.' ₽. '
+                .'Обратитесь к администратору для возврата.'
+            );
+        }
+
+        // Возвращённые оплаты отвязываем, а не удаляем: денежный след должен
+        // пережить отмену записи. Плательщик и сумма остаются в самой оплате.
+        $registration->payments()->update(['registration_id' => null]);
 
         $registration->delete();
 

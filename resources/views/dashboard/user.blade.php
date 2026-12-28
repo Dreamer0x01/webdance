@@ -25,6 +25,7 @@
                             <th>Когда</th>
                             <th>Зал</th>
                             <th>Стоимость</th>
+                            <th>Оплата</th>
                             <th>Комментарий</th>
                         </tr>
                         </thead>
@@ -39,6 +40,12 @@
                             <td>{{ $registration->schedule->start_time->format('d.m.Y H:i') }}</td>
                             <td>№{{ $registration->schedule->room->number }}</td>
                             <td>{{ (int) $registration->schedule->price }} ₽</td>
+                            <td>
+                                @include('dashboard.partials.payment-state', [
+                                    'registration' => $registration,
+                                    'withAction' => true,
+                                ])
+                            </td>
                             <td class="text-secondary">{{ $registration->comment ?? '—' }}</td>
                         </tr>
                 @if ($loop->last)
