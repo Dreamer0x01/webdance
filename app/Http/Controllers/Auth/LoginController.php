@@ -49,7 +49,8 @@ class LoginController extends Controller
 
         $throttleKey = $this->throttleKey($request);
 
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS))
+        {
             throw ValidationException::withMessages([
                 'phone' => 'Слишком много попыток входа. Повторите через '
                     .RateLimiter::availableIn($throttleKey).' с.',
@@ -60,7 +61,8 @@ class LoginController extends Controller
 
         // Hash::check и при отсутствии пользователя, и при неверном пароле даёт
         // один и тот же ответ: по форме входа нельзя узнать, есть ли такой номер.
-        if ($user === null || ! Hash::check($request->string('password')->toString(), $user->password)) {
+        if ($user === null || ! Hash::check($request->string('password')->toString(), $user->password))
+        {
             RateLimiter::hit($throttleKey);
 
             throw ValidationException::withMessages([
@@ -74,7 +76,8 @@ class LoginController extends Controller
 
         $response = redirect()->route('dashboard');
 
-        foreach ($this->cookies->forPair($pair) as $cookie) {
+        foreach ($this->cookies->forPair($pair) as $cookie)
+        {
             $response->withCookie($cookie);
         }
 
@@ -88,13 +91,15 @@ class LoginController extends Controller
     {
         $refreshToken = $request->cookie(config('jwt.cookies.refresh'));
 
-        if (is_string($refreshToken) && $refreshToken !== '') {
+        if (is_string($refreshToken) && $refreshToken !== '')
+        {
             $this->jwt->revokeRefreshToken($refreshToken);
         }
 
         $response = redirect()->route('login')->with('status', 'Вы вышли из системы.');
 
-        foreach ($this->cookies->forgotten() as $cookie) {
+        foreach ($this->cookies->forgotten() as $cookie)
+        {
             $response->withCookie($cookie);
         }
 

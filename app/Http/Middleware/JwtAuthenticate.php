@@ -43,26 +43,37 @@ class JwtAuthenticate
         $user = null;
         $rotated = null;
 
-        if (is_string($accessToken) && $accessToken !== '') {
-            try {
+        if (is_string($accessToken) && $accessToken !== '')
+        {
+            try
+            {
                 $user = $this->jwt->userFromAccessToken($accessToken);
-            } catch (ExpiredException) {
+            }
+            catch (ExpiredException)
+            {
                 // Срок вышел — ниже попробуем обновить пару по refresh-токену.
-            } catch (Throwable) {
+            }
+            catch (Throwable)
+            {
                 // Подделанный или испорченный токен: считаем посетителя гостем.
             }
         }
 
-        if ($user === null && is_string($refreshToken) && $refreshToken !== '') {
-            try {
+        if ($user === null && is_string($refreshToken) && $refreshToken !== '')
+        {
+            try
+            {
                 $rotated = $this->jwt->rotate($refreshToken);
                 $user = $rotated->user;
-            } catch (Throwable) {
+            }
+            catch (Throwable)
+            {
                 $user = null;
             }
         }
 
-        if ($user !== null) {
+        if ($user !== null)
+        {
             Auth::setUser($user);
         }
 
@@ -81,8 +92,10 @@ class JwtAuthenticate
         ?string $accessToken,
         ?string $refreshToken,
     ): Response {
-        if ($rotated !== null) {
-            foreach ($this->cookies->forPair($rotated) as $cookie) {
+        if ($rotated !== null)
+        {
+            foreach ($this->cookies->forPair($rotated) as $cookie)
+            {
                 $response->headers->setCookie($cookie);
             }
 
@@ -91,8 +104,10 @@ class JwtAuthenticate
 
         // Токены были, но ни один не сработал — убираем их, чтобы браузер
         // не присылал мусор на каждый следующий запрос.
-        if ($user === null && ($accessToken || $refreshToken)) {
-            foreach ($this->cookies->forgotten() as $cookie) {
+        if ($user === null && ($accessToken || $refreshToken))
+        {
+            foreach ($this->cookies->forgotten() as $cookie)
+            {
                 $response->headers->setCookie($cookie);
             }
         }

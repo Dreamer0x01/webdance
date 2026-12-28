@@ -22,7 +22,8 @@ class VisitorRegistrar
     {
         $value = trim($value);
 
-        if ($this->looksLikePhone($value)) {
+        if ($this->looksLikePhone($value))
+        {
             return User::where('phone', Phone::normalize($value))->first();
         }
 
@@ -96,7 +97,8 @@ class VisitorRegistrar
         $nickname = $base;
         $suffix = 1;
 
-        while (User::where('name', $nickname)->exists()) {
+        while (User::where('name', $nickname)->exists())
+        {
             $nickname = $base.'-'.(++$suffix);
         }
 

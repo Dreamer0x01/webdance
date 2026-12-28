@@ -25,11 +25,13 @@ class EnsureGroupAdmin
     {
         $user = Auth::user();
 
-        if ($user === null) {
+        if ($user === null)
+        {
             return redirect()->route('login')->with('status', 'Войдите, чтобы открыть эту страницу.');
         }
 
-        if ($user->user_type !== UserTypes::group_admin) {
+        if ($user->user_type !== UserTypes::group_admin)
+        {
             return redirect()->route('dashboard')
                 ->with('warning', 'Этот раздел доступен только администраторам.');
         }

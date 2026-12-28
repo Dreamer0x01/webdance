@@ -89,16 +89,20 @@ class JwtService
      */
     public function rotate(string $refreshToken): TokenPair
     {
-        try {
+        try
+        {
             $payload = $this->decode($refreshToken, self::TYPE_REFRESH);
-        } catch (Throwable $e) {
+        }
+        catch (Throwable $e)
+        {
             throw new RuntimeException('Токен обновления недействителен.', previous: $e);
         }
 
         $stored = RefreshToken::where('jti', $payload->jti)->first();
 
         /** @var RefreshToken $stored */
-        if ($stored === null || ! $stored->isUsable()) {
+        if ($stored === null || ! $stored->isUsable())
+        {
             throw new RuntimeException('Токен обновления отозван или уже использован.');
         }
 
@@ -120,9 +124,12 @@ class JwtService
      */
     public function revokeRefreshToken(string $refreshToken): void
     {
-        try {
+        try
+        {
             $payload = $this->decode($refreshToken, self::TYPE_REFRESH);
-        } catch (Throwable) {
+        }
+        catch (Throwable)
+        {
             // Нечего отзывать: токен и так нерабочий.
             return;
         }
@@ -155,17 +162,23 @@ class JwtService
         // и подчиняется подмене времени в тестах.
         JWT::$timestamp = Carbon::now()->getTimestamp();
 
-        try {
+        try
+        {
             $payload = JWT::decode($token, new Key($this->secret(), config('jwt.algorithm')));
-        } catch (ExpiredException $e) {
+        }
+        catch (ExpiredException $e)
+        {
             // Пробрасываем как есть: для access-токена это сигнал к ротации,
             // а не признак подделки.
             throw $e;
-        } catch (Throwable $e) {
+        }
+        catch (Throwable $e)
+        {
             throw new RuntimeException('Токен недействителен.', previous: $e);
         }
 
-        if (($payload->type ?? null) !== $expectedType) {
+        if (($payload->type ?? null) !== $expectedType)
+        {
             throw new RuntimeException("Ожидался токен типа «{$expectedType}».");
         }
 

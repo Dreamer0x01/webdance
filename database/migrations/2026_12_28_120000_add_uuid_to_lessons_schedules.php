@@ -26,7 +26,8 @@ return new class extends Migration
             ->orderBy('id')
             ->select('id')
             ->chunkById(500, function ($rows) {
-                foreach ($rows as $row) {
+                foreach ($rows as $row)
+                {
                     DB::table('lessons_schedules')
                         ->where('id', $row->id)
                         ->update(['uuid' => (string) Str::uuid()]);

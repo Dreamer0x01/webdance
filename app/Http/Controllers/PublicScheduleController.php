@@ -44,7 +44,8 @@ class PublicScheduleController extends Controller
             'login.required' => 'Укажите телефон или логин.',
         ]);
 
-        if ($error = $this->signupBlocker($schedule)) {
+        if ($error = $this->signupBlocker($schedule))
+        {
             return redirect()->route('public.schedule.show', $schedule)->with('warning', $error);
         }
 
@@ -109,11 +110,13 @@ class PublicScheduleController extends Controller
      */
     private function resolveVisitor(string $login, ?string $nickname): User
     {
-        if ($existing = $this->visitors->findExisting($login)) {
+        if ($existing = $this->visitors->findExisting($login))
+        {
             return $existing;
         }
 
-        if (! $this->visitors->looksLikePhone($login)) {
+        if (! $this->visitors->looksLikePhone($login))
+        {
             throw ValidationException::withMessages([
                 'login' => 'Такого логина нет. Укажите номер телефона — заведём учётную запись.',
             ]);
@@ -127,15 +130,18 @@ class PublicScheduleController extends Controller
      */
     private function signupBlocker(LessonSchedule $schedule): ?string
     {
-        if ($schedule->lesson->status !== LessonStatuses::published) {
+        if ($schedule->lesson->status !== LessonStatuses::published)
+        {
             return 'Занятие недоступно для записи.';
         }
 
-        if ($schedule->start_time->isPast()) {
+        if ($schedule->start_time->isPast())
+        {
             return 'Это занятие уже прошло.';
         }
 
-        if ($schedule->registrations()->count() >= $schedule->max_students) {
+        if ($schedule->registrations()->count() >= $schedule->max_students)
+        {
             return 'Свободных мест не осталось.';
         }
 

@@ -29,7 +29,8 @@ class ScheduleQrCode
     {
         $path = $this->path($schedule);
 
-        if (! Storage::disk(self::DISK)->exists($path)) {
+        if (! Storage::disk(self::DISK)->exists($path))
+        {
             $this->generate($schedule);
         }
 

@@ -136,7 +136,8 @@ class RequiredDataSeeder extends Seeder
             'organization_name' => $organizationName,
         ]);
 
-        if (! $user->exists) {
+        if (! $user->exists)
+        {
             // Каст 'hashed' хэширует пароль при присваивании.
             $user->forceFill([
                 'password' => $password,

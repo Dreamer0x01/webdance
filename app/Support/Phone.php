@@ -18,11 +18,13 @@ class Phone
     {
         $digits = preg_replace('/\D+/', '', (string) $phone) ?? '';
 
-        if (strlen($digits) === 11 && ($digits[0] === '8' || $digits[0] === '7')) {
+        if (strlen($digits) === 11 && ($digits[0] === '8' || $digits[0] === '7'))
+        {
             return '+7'.substr($digits, 1);
         }
 
-        if (strlen($digits) === 10) {
+        if (strlen($digits) === 10)
+        {
             return '+7'.$digits;
         }
 

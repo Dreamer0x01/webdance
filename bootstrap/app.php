@@ -58,22 +58,26 @@ return Application::configure(basePath: dirname(__DIR__))
          * колбэков, и к этому моменту оно уже HttpException с кодом 419.
          */
         $exceptions->render(function (HttpException $e, Request $request) {
-            if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
+            if ($e->getStatusCode() !== 419 || $request->expectsJson())
+            {
                 return null;
             }
 
             // Выход устаревшей формой — всё равно выход: отзываем токены и уводим на вход.
-            if ($request->routeIs('logout')) {
+            if ($request->routeIs('logout'))
+            {
                 $refreshToken = $request->cookie(config('jwt.cookies.refresh'));
 
-                if (is_string($refreshToken) && $refreshToken !== '') {
+                if (is_string($refreshToken) && $refreshToken !== '')
+                {
                     app(JwtService::class)->revokeRefreshToken($refreshToken);
                 }
 
                 $response = redirect()->route('login')
                     ->with('status', 'Сессия истекла, вы вышли из системы.');
 
-                foreach (app(TokenCookies::class)->forgotten() as $cookie) {
+                foreach (app(TokenCookies::class)->forgotten() as $cookie)
+                {
                     $response->withCookie($cookie);
                 }
 

@@ -18,7 +18,8 @@ enum PaymentStatuses: string
      */
     public function label(): string
     {
-        return match ($this) {
+        return match ($this)
+        {
             self::pending => 'Ожидает оплаты',
             self::paid => 'Оплачено',
             self::refunded => 'Возвращено',
@@ -30,7 +31,8 @@ enum PaymentStatuses: string
      */
     public function badge(): string
     {
-        return match ($this) {
+        return match ($this)
+        {
             self::pending => 'text-bg-warning',
             self::paid => 'text-bg-success',
             self::refunded => 'text-bg-secondary',

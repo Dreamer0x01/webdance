@@ -37,7 +37,8 @@ abstract class DatabaseTestCase extends TestCase
         $connection = config('database.default');
         $database = config("database.connections.{$connection}.database");
 
-        if (! str_ends_with((string) $database, '_testing')) {
+        if (! str_ends_with((string) $database, '_testing'))
+        {
             throw new RuntimeException(
                 "Тесты подключены к базе «{$database}» через подключение «{$connection}», "
                 .'а ожидалась база с суффиксом _testing: migrate:fresh удалил бы все её таблицы. '
@@ -56,10 +57,12 @@ abstract class DatabaseTestCase extends TestCase
     {
         $cookies = [];
 
-        foreach ([config('jwt.cookies.access'), config('jwt.cookies.refresh')] as $name) {
+        foreach ([config('jwt.cookies.access'), config('jwt.cookies.refresh')] as $name)
+        {
             $cookie = $response->getCookie($name);
 
-            if ($cookie !== null && $cookie->getValue() !== '') {
+            if ($cookie !== null && $cookie->getValue() !== '')
+            {
                 $cookies[$name] = $cookie->getValue();
             }
         }

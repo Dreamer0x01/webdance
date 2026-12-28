@@ -28,7 +28,8 @@ class DemoSeeder extends Seeder
      */
     public function run(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction())
+        {
             throw new RuntimeException('DemoSeeder не предназначен для production.');
         }
 

@@ -103,12 +103,14 @@ class ScheduleController extends Controller
     {
         $request->validate(['comment' => ['nullable', 'string', 'max:500']]);
 
-        if ($this->registrationOf($request, $schedule) !== null) {
+        if ($this->registrationOf($request, $schedule) !== null)
+        {
             return redirect()->route('schedule.show', $schedule)
                 ->with('warning', 'Вы уже записаны на это занятие.');
         }
 
-        if ($error = $this->registrationBlocker($schedule)) {
+        if ($error = $this->registrationBlocker($schedule))
+        {
             return redirect()->route('schedule.show', $schedule)->with('warning', $error);
         }
 
@@ -130,14 +132,16 @@ class ScheduleController extends Controller
     {
         $registration = $this->registrationOf($request, $schedule);
 
-        if ($registration === null) {
+        if ($registration === null)
+        {
             return redirect()->route('schedule.show', $schedule)
                 ->with('warning', 'Вы не записаны на это занятие.');
         }
 
         // Пока на записи висит оплата, отменять её нельзя: сначала возврат
         // или перепривязка оплаты к другому занятию.
-        if ($payment = $registration->holdingPayment()) {
+        if ($payment = $registration->holdingPayment())
+        {
             return redirect()->route('schedule.show', $schedule)->with(
                 'warning',
                 'Отменить запись нельзя: по ней есть оплата — '
@@ -173,17 +177,20 @@ class ScheduleController extends Controller
      */
     private function registrationBlocker(LessonSchedule $schedule): ?string
     {
-        if ($schedule->lesson->status !== LessonStatuses::published) {
+        if ($schedule->lesson->status !== LessonStatuses::published)
+        {
             return 'Занятие недоступно для записи.';
         }
 
-        if ($schedule->start_time->isPast()) {
+        if ($schedule->start_time->isPast())
+        {
             return 'Это занятие уже прошло.';
         }
 
         $taken = $schedule->registrations()->count();
 
-        if ($taken >= $schedule->max_students) {
+        if ($taken >= $schedule->max_students)
+        {
             return 'Свободных мест не осталось.';
         }
 

@@ -10,7 +10,8 @@
 document.addEventListener('DOMContentLoaded', function () {
     var container = document.getElementById('schedule-table');
 
-    if (!container) {
+    if (!container)
+    {
         return;
     }
 
@@ -57,7 +58,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 title: 'Занятие',
                 render: function (data, type) {
                     // Для сортировки и поиска — чистое название, без разметки ссылки.
-                    if (type !== 'display') {
+                    if (type !== 'display')
+                    {
                         return data;
                     }
 
@@ -74,20 +76,26 @@ document.addEventListener('DOMContentLoaded', function () {
                 title: 'Запись',
                 className: 'text-end',
                 render: function (data, type, row) {
-                    if (type !== 'display') {
+                    if (type !== 'display')
+                    {
                         return data ? 1 : 0;
                     }
 
                     var link = document.createElement('a');
                     link.href = row.url;
 
-                    if (data) {
+                    if (data)
+                    {
                         link.className = 'btn btn-sm btn-outline-danger';
                         link.textContent = 'Выписаться';
-                    } else if (row.seats_left < 1) {
+                    }
+                    else if (row.seats_left < 1)
+                    {
                         link.className = 'btn btn-sm btn-outline-secondary disabled';
                         link.textContent = 'Мест нет';
-                    } else {
+                    }
+                    else
+                    {
                         link.className = 'btn btn-sm btn-primary';
                         link.textContent = 'Записаться';
                     }
@@ -119,7 +127,8 @@ document.addEventListener('DOMContentLoaded', function () {
     container.addEventListener('click', function (event) {
         var link = event.target.closest('.js-lesson-info');
 
-        if (!link || !modal) {
+        if (!link || !modal)
+        {
             return;
         }
 

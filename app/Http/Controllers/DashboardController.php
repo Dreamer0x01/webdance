@@ -21,7 +21,8 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        if ($user === null) {
+        if ($user === null)
+        {
             return view('dashboard.guest');
         }
 

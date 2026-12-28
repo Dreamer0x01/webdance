@@ -22,7 +22,7 @@ return new class extends Migration
         Schema::table('lesson_users_registrations', function (Blueprint $table) {
             $table->index(['scheduled_lesson_id']);
             $table->index(['user_id']);
-            $table->unique(['user_id','scheduled_lesson_id']);
+            $table->unique(['user_id', 'scheduled_lesson_id']);
             $table->foreign('scheduled_lesson_id')->references('id')->on('lessons_schedules');
             $table->foreign('user_id')->references('id')->on('users');
         });

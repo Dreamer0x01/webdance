@@ -52,7 +52,8 @@ class LessonController extends Controller
      */
     public function edit(Lesson $lesson): View|RedirectResponse
     {
-        if ($redirect = $this->denyForeign($lesson)) {
+        if ($redirect = $this->denyForeign($lesson))
+        {
             return $redirect;
         }
 
@@ -67,7 +68,8 @@ class LessonController extends Controller
      */
     public function update(Request $request, Lesson $lesson): RedirectResponse
     {
-        if ($redirect = $this->denyForeign($lesson)) {
+        if ($redirect = $this->denyForeign($lesson))
+        {
             return $redirect;
         }
 
@@ -82,13 +84,15 @@ class LessonController extends Controller
      */
     public function destroy(Lesson $lesson): RedirectResponse
     {
-        if ($redirect = $this->denyForeign($lesson)) {
+        if ($redirect = $this->denyForeign($lesson))
+        {
             return $redirect;
         }
 
         $schedules = $lesson->schedules()->count();
 
-        if ($schedules > 0) {
+        if ($schedules > 0)
+        {
             return redirect()->route('dashboard')->with(
                 'warning',
                 "Занятие «{$lesson->name}» стоит в расписании ({$schedules} шт.). "
@@ -121,7 +125,8 @@ class LessonController extends Controller
      */
     private function denyForeign(Lesson $lesson): ?RedirectResponse
     {
-        if ($lesson->administrator_id === Auth::id()) {
+        if ($lesson->administrator_id === Auth::id())
+        {
             return null;
         }
 

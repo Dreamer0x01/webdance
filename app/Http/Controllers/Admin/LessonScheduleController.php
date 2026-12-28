@@ -28,7 +28,8 @@ class LessonScheduleController extends Controller
     {
         $lessons = $this->ownLessons();
 
-        if ($lessons->isEmpty()) {
+        if ($lessons->isEmpty())
+        {
             return redirect()->route('admin.lessons.create')
                 ->with('warning', 'Сначала создайте занятие — его и будем ставить в расписание.');
         }
@@ -61,7 +62,8 @@ class LessonScheduleController extends Controller
      */
     public function edit(LessonSchedule $schedule): View|RedirectResponse
     {
-        if ($redirect = $this->denyForeign($schedule)) {
+        if ($redirect = $this->denyForeign($schedule))
+        {
             return $redirect;
         }
 
@@ -77,7 +79,8 @@ class LessonScheduleController extends Controller
      */
     public function update(Request $request, LessonSchedule $schedule): RedirectResponse
     {
-        if ($redirect = $this->denyForeign($schedule)) {
+        if ($redirect = $this->denyForeign($schedule))
+        {
             return $redirect;
         }
 
@@ -91,7 +94,8 @@ class LessonScheduleController extends Controller
      */
     public function qr(LessonSchedule $schedule, ScheduleQrCode $qr): View|RedirectResponse
     {
-        if ($redirect = $this->denyForeign($schedule)) {
+        if ($redirect = $this->denyForeign($schedule))
+        {
             return $redirect;
         }
 
@@ -110,13 +114,15 @@ class LessonScheduleController extends Controller
      */
     public function destroy(LessonSchedule $schedule, ScheduleQrCode $qr): RedirectResponse
     {
-        if ($redirect = $this->denyForeign($schedule)) {
+        if ($redirect = $this->denyForeign($schedule))
+        {
             return $redirect;
         }
 
         $registrations = $schedule->registrations()->count();
 
-        if ($registrations > 0) {
+        if ($registrations > 0)
+        {
             return redirect()->route('dashboard')->with(
                 'warning',
                 "На это проведение записаны люди ({$registrations} чел.). "
@@ -154,7 +160,8 @@ class LessonScheduleController extends Controller
         ]);
 
         // Занятие выбирается только из своих — чужое в расписание не поставить.
-        if (! $this->ownLessons()->contains('id', (int) $data['lesson_id'])) {
+        if (! $this->ownLessons()->contains('id', (int) $data['lesson_id']))
+        {
             throw ValidationException::withMessages([
                 'lesson_id' => 'Выберите занятие из своего списка.',
             ]);
@@ -162,7 +169,8 @@ class LessonScheduleController extends Controller
 
         $room = Room::findOrFail($data['room_id']);
 
-        if ($data['max_students'] > $room->capacity) {
+        if ($data['max_students'] > $room->capacity)
+        {
             throw ValidationException::withMessages([
                 'max_students' => "В зале «{$room->name}» помещается не больше {$room->capacity} человек.",
             ]);
@@ -191,7 +199,8 @@ class LessonScheduleController extends Controller
             ->with('lesson')
             ->first();
 
-        if ($conflict !== null) {
+        if ($conflict !== null)
+        {
             throw ValidationException::withMessages([
                 'room_id' => 'Зал занят: «'.$conflict->lesson->name.'» с '
                     .$conflict->start_time->format('H:i').' до '.$conflict->end_time->format('H:i')
@@ -215,7 +224,8 @@ class LessonScheduleController extends Controller
      */
     private function denyForeign(LessonSchedule $schedule): ?RedirectResponse
     {
-        if ($schedule->lesson->administrator_id === Auth::id()) {
+        if ($schedule->lesson->administrator_id === Auth::id())
+        {
             return null;
         }
 

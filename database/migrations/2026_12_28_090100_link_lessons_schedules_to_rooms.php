@@ -25,7 +25,8 @@ return new class extends Migration
             ->groupBy('room_number')
             ->get();
 
-        foreach ($existing as $room) {
+        foreach ($existing as $room)
+        {
             $roomId = DB::table('rooms')->where('number', $room->room_number)->value('id');
 
             $roomId ??= DB::table('rooms')->insertGetId([

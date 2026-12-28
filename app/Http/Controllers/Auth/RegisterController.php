@@ -77,7 +77,8 @@ class RegisterController extends Controller
     {
         $pending = $this->verification->pending(PhoneVerificationService::PURPOSE_REGISTRATION);
 
-        if ($pending === null) {
+        if ($pending === null)
+        {
             return redirect()->route('register')
                 ->withErrors(['phone' => 'Срок подтверждения истёк, заполните анкету заново.']);
         }
@@ -94,7 +95,8 @@ class RegisterController extends Controller
 
         $pending = $this->verification->pending(PhoneVerificationService::PURPOSE_REGISTRATION);
 
-        if ($pending === null) {
+        if ($pending === null)
+        {
             return redirect()->route('register')
                 ->withErrors(['phone' => 'Срок подтверждения истёк, заполните анкету заново.']);
         }
@@ -102,7 +104,8 @@ class RegisterController extends Controller
         if (! $this->verification->check(
             PhoneVerificationService::PURPOSE_REGISTRATION,
             $request->string('code')->toString(),
-        )) {
+        ))
+        {
             return back()->withErrors(['code' => 'Неверный код подтверждения.']);
         }
 
@@ -120,7 +123,8 @@ class RegisterController extends Controller
         $response = redirect()->route('dashboard')
             ->with('status', 'Регистрация завершена, добро пожаловать!');
 
-        foreach ($this->cookies->forPair($pair) as $cookie) {
+        foreach ($this->cookies->forPair($pair) as $cookie)
+        {
             $response->withCookie($cookie);
         }
 

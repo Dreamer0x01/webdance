@@ -60,7 +60,8 @@ class SmsLoginController extends Controller
         $phone = $request->string('phone')->toString();
         $throttleKey = $this->throttleKey($phone, $request);
 
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS))
+        {
             throw ValidationException::withMessages([
                 'phone' => 'Слишком много попыток. Повторите через '
                     .RateLimiter::availableIn($throttleKey).' с.',
@@ -87,7 +88,8 @@ class SmsLoginController extends Controller
     {
         $pending = $this->verification->pending(PhoneVerificationService::PURPOSE_LOGIN);
 
-        if ($pending === null) {
+        if ($pending === null)
+        {
             return redirect()->route('login.code')
                 ->withErrors(['phone' => 'Срок действия кода истёк, запросите новый.']);
         }
@@ -104,7 +106,8 @@ class SmsLoginController extends Controller
 
         $pending = $this->verification->pending(PhoneVerificationService::PURPOSE_LOGIN);
 
-        if ($pending === null) {
+        if ($pending === null)
+        {
             return redirect()->route('login.code')
                 ->withErrors(['phone' => 'Срок действия кода истёк, запросите новый.']);
         }
@@ -120,14 +123,16 @@ class SmsLoginController extends Controller
 
         // Один и тот же ответ на неверный код и на незарегистрированный номер —
         // чтобы по форме нельзя было перебирать номера.
-        if (! $codeMatches || $user === null) {
+        if (! $codeMatches || $user === null)
+        {
             return back()->withErrors(['code' => 'Неверный код подтверждения.']);
         }
 
         $this->verification->forget(PhoneVerificationService::PURPOSE_LOGIN);
         RateLimiter::clear($this->throttleKey($pending['phone'], $request));
 
-        if ($user->phone_verified_at === null) {
+        if ($user->phone_verified_at === null)
+        {
             $user->forceFill(['phone_verified_at' => now()])->save();
         }
 
@@ -135,7 +140,8 @@ class SmsLoginController extends Controller
 
         $response = redirect()->route('dashboard')->with('status', 'Вы вошли по коду из СМС.');
 
-        foreach ($this->cookies->forPair($pair) as $cookie) {
+        foreach ($this->cookies->forPair($pair) as $cookie)
+        {
             $response->withCookie($cookie);
         }
 

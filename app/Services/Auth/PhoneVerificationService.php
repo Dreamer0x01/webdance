@@ -52,11 +52,13 @@ class PhoneVerificationService
     {
         $data = Session::get($this->key($purpose));
 
-        if (! is_array($data)) {
+        if (! is_array($data))
+        {
             return null;
         }
 
-        if (Carbon::createFromTimestamp($data['expires_at'])->isPast()) {
+        if (Carbon::createFromTimestamp($data['expires_at'])->isPast())
+        {
             $this->forget($purpose);
 
             return null;
