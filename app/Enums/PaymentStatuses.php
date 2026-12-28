@@ -13,6 +13,9 @@ enum PaymentStatuses: string
     /** Деньги возвращены — оплата больше не держит запись. */
     case refunded = 'refunded';
 
+    /** Платёж не состоялся: касса его отменила или истёк срок оплаты. */
+    case canceled = 'canceled';
+
     /**
      * Название для вывода посетителю и администратору.
      */
@@ -23,6 +26,7 @@ enum PaymentStatuses: string
             self::pending => 'Ожидает оплаты',
             self::paid => 'Оплачено',
             self::refunded => 'Возвращено',
+            self::canceled => 'Не оплачено',
         };
     }
 
@@ -36,16 +40,18 @@ enum PaymentStatuses: string
             self::pending => 'text-bg-warning',
             self::paid => 'text-bg-success',
             self::refunded => 'text-bg-secondary',
+            self::canceled => 'text-bg-light text-secondary',
         };
     }
 
     /**
      * Держит ли такая оплата запись от отмены.
      *
-     * Возвращённая не держит: деньги уже у посетителя.
+     * Возвращённая не держит: деньги уже у посетителя. Отменённая — тоже:
+     * денег по ней не поступало.
      */
     public function holdsRegistration(): bool
     {
-        return $this !== self::refunded;
+        return $this !== self::refunded && $this !== self::canceled;
     }
 }

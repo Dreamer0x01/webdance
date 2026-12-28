@@ -196,15 +196,16 @@ class PublicScheduleTest extends DatabaseTestCase
     }
 
     /**
-     * Кнопка оплаты пока заглушка и честно об этом сообщает.
+     * Гость, не указавший плательщика, до кассы не доходит.
+     *
+     * Сама оплата проверяется в PaymentCheckoutTest — там подменяется касса.
      */
-    public function test_payment_button_is_a_stub(): void
+    public function test_payment_requires_payer_identification(): void
     {
         $schedule = $this->futureSchedule('Сальса-2');
 
         $this->post(route('public.schedule.pay', $schedule->uuid))
-            ->assertRedirect(route('public.schedule.payment', $schedule->uuid))
-            ->assertSessionHas('warning', fn (string $message) => str_contains($message, 'Оплата пока не подключена'));
+            ->assertSessionHasErrors('login');
     }
 
     /**

@@ -6,9 +6,12 @@ use App\Enums\LessonStatuses;
 use App\Models\LessonRegistration;
 use App\Models\LessonSchedule;
 use App\Models\User;
+use App\Payments\Contracts\Exceptions\PaymentGatewayException;
 use App\Services\Auth\VisitorRegistrar;
+use App\Services\Payments\RegistrationPaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -68,24 +71,81 @@ class PublicScheduleController extends Controller
 
     /**
      * Страница оплаты занятия.
+     *
+     * Вошедшему посетителю показывается состояние его собственной оплаты, чтобы
+     * оплаченное занятие не предлагалось оплатить ещё раз. Гостю состояние
+     * показать не из чего — он не опознан, и кнопка остаётся; попытка оплатить
+     * уже оплаченное всё равно будет отклонена при отправке формы.
      */
-    public function payment(LessonSchedule $schedule): View
+    public function payment(Request $request, LessonSchedule $schedule): View
     {
-        return view('public.schedule-payment', $this->pageData($schedule));
+        $registration = null;
+
+        if ($user = $request->user())
+        {
+            $registration = LessonRegistration::query()
+                ->where('scheduled_lesson_id', $schedule->id)
+                ->where('user_id', $user->id)
+                ->with('payments')
+                ->first();
+        }
+
+        return view('public.schedule-payment', [
+            ...$this->pageData($schedule),
+            'registration' => $registration,
+            'payment' => $registration?->displayedPayment(),
+        ]);
     }
 
     /**
-     * Заглушка перехода к оплате.
+     * Отправить плательщика на страницу кассы.
      *
-     * Здесь появится переадресация в платёжную систему, когда её подключим.
+     * Кто платит, определяется так же, как при записи: по входу в систему либо
+     * по введённому телефону или логину — страница открыта без авторизации.
      */
-    public function pay(LessonSchedule $schedule): RedirectResponse
-    {
-        return redirect()->route('public.schedule.payment', $schedule)->with(
-            'warning',
-            'Оплата пока не подключена: здесь будет переход в платёжную систему на сумму '
-            .(int) $schedule->price.' ₽.'
-        );
+    public function pay(
+        Request $request,
+        LessonSchedule $schedule,
+        RegistrationPaymentService $payments,
+    ): RedirectResponse {
+        $user = $request->user() ?? $this->visitorFrom($request);
+
+        $registration = LessonRegistration::query()
+            ->where('scheduled_lesson_id', $schedule->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($registration === null)
+        {
+            return redirect()->route('public.schedule.show', $schedule)
+                ->with('warning', 'Сначала запишитесь на занятие, потом его можно будет оплатить.');
+        }
+
+        try
+        {
+            $started = $payments->start(
+                registration: $registration,
+                returnUrl: route('public.schedule.payment', $schedule->uuid),
+            );
+        }
+        catch (PaymentGatewayException $e)
+        {
+            Log::error('Не удалось создать платёж', [
+                'registration_id' => $registration->id,
+                'message' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('public.schedule.payment', $schedule)
+                ->with('warning', 'Касса сейчас недоступна. Попробуйте оплатить чуть позже.');
+        }
+
+        if ($started->confirmationUrl === null)
+        {
+            return redirect()->route('public.schedule.payment', $schedule)
+                ->with('status', 'Это занятие уже оплачено.');
+        }
+
+        return redirect()->away($started->confirmationUrl);
     }
 
     /**
@@ -100,6 +160,25 @@ class PublicScheduleController extends Controller
             'seatsLeft' => max(0, $schedule->max_students - $schedule->registrations_count),
             'blocker' => $this->signupBlocker($schedule),
         ];
+    }
+
+    /**
+     * Посетитель по введённому телефону или логину — для гостя.
+     *
+     * Нового здесь не заводим: оплачивать можно только существующую запись,
+     * а значит и учётная запись уже есть.
+     */
+    private function visitorFrom(Request $request): User
+    {
+        $data = $request->validate([
+            'login' => ['required', 'string', 'max:255'],
+        ], [
+            'login.required' => 'Укажите телефон или логин, на который сделана запись.',
+        ]);
+
+        return $this->visitors->findExisting($data['login']) ?? throw ValidationException::withMessages([
+            'login' => 'Мы не нашли такого телефона или логина. Проверьте написание.',
+        ]);
     }
 
     /**

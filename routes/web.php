@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\SmsLoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Payments\YooKassaWebhookController;
 use App\Http\Controllers\PublicScheduleController;
 use App\Http\Controllers\ScheduleController;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,16 @@ Route::post('/login/code/verify', [SmsLoginController::class, 'verify'])->name('
  * Личный кабинет открыт и гостю: страница сама сообщает, что он не авторизован.
  */
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+/*
+ * Уведомления платёжной системы об изменении статуса платежа.
+ *
+ * Запрос приходит от кассы, а не от браузера, поэтому маршрут выведен
+ * из проверки CSRF в bootstrap/app.php. Подлинность отправителя проверяется
+ * по IP-адресу внутри контроллера.
+ */
+Route::post('/payments/yookassa/notify', YooKassaWebhookController::class)
+    ->name('payments.yookassa.notify');
 
 /*
  * Публичные страницы проведения: открываются по метке из QR-кода, без входа

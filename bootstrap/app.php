@@ -9,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -37,6 +38,11 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: JwtAuthenticate::class,
         );
 
+        // Уведомления кассы приходят не из браузера и CSRF-токена не несут.
+        $middleware->validateCsrfTokens(except: [
+            'payments/*/notify',
+        ]);
+
         $middleware->alias([
             'group.admin' => EnsureGroupAdmin::class,
         ]);
@@ -63,6 +69,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            // В журнал — чтобы устаревший токен можно было отличить от прочих
+            // причин, по которым форма «не нажимается».
+            Log::warning('Форма отправлена с устаревшим CSRF-токеном', [
+                'method' => $request->method(),
+                'path' => $request->path(),
+                'referer' => $request->headers->get('referer'),
+            ]);
+
             // Выход устаревшей формой — всё равно выход: отзываем токены и уводим на вход.
             if ($request->routeIs('logout'))
             {
@@ -86,8 +100,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // Остальные формы возвращаем пользователю с заполненными полями:
             // страница перерисуется со свежим токеном, и отправку можно повторить.
+            //
+            // Сообщение кладётся и в ошибки формы: общий блок вверху страницы
+            // легко не заметить, особенно если страница прокручена к кнопке.
             return back()
                 ->withInput($request->except(['password', 'password_confirmation']))
+                ->withErrors(['form' => 'Страница была открыта слишком долго, и форма устарела. '
+                    .'Проверьте данные и отправьте её ещё раз.'])
                 ->with('warning', 'Страница была открыта слишком долго. Проверьте данные и отправьте форму ещё раз.');
         });
     })->create();
