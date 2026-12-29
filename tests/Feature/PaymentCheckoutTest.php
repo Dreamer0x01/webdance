@@ -189,9 +189,9 @@ class PaymentCheckoutTest extends DatabaseTestCase
     }
 
     /**
-     * Вошедшему без записи платить не за что.
+     * Вошедшему без записи сразу предлагают оплату: она же его и запишет.
      */
-    public function test_authorized_visitor_without_registration_sees_notice(): void
+    public function test_authorized_visitor_without_registration_sees_payment_form(): void
     {
         $schedule = $this->schedule();
         $user = User::factory()->create(['phone' => '+79080001155', 'password' => 'secret-pass']);
@@ -199,8 +199,37 @@ class PaymentCheckoutTest extends DatabaseTestCase
         $this->withCookies($this->loginAs($user))
             ->get(route('public.schedule.payment', $schedule->uuid))
             ->assertOk()
-            ->assertSee('Вы не записаны на это занятие')
-            ->assertDontSee('Оплатить 1000 ₽');
+            ->assertSee('Оплатить 1000 ₽')
+            ->assertSee('Оплата включает запись на занятие')
+            // Телефон у вошедшего не спрашивают — он известен.
+            ->assertDontSee('name="login"', escape: false);
+    }
+
+    /**
+     * Вошедшему страница записи предлагает записаться, не спрашивая телефон.
+     */
+    public function test_authorized_visitor_sees_signup_without_phone_field(): void
+    {
+        $schedule = $this->schedule();
+        $user = User::factory()->create(['phone' => '+79080001133', 'password' => 'secret-pass']);
+
+        $this->withCookies($this->loginAs($user))
+            ->get(route('public.schedule.show', $schedule->uuid))
+            ->assertOk()
+            ->assertSee('Записаться на')
+            ->assertDontSee('name="login"', escape: false);
+    }
+
+    /**
+     * Гость на странице записи видит обычную форму с телефоном.
+     */
+    public function test_guest_still_sees_signup_form(): void
+    {
+        $schedule = $this->schedule();
+
+        $this->get(route('public.schedule.show', $schedule->uuid))
+            ->assertOk()
+            ->assertSee('name="login"', escape: false);
     }
 
     /**
@@ -222,35 +251,67 @@ class PaymentCheckoutTest extends DatabaseTestCase
      */
     public function test_payment_without_registration_is_refused(): void
     {
-        Http::fake();
+        $this->fakeGateway();
 
         $schedule = $this->schedule();
-        User::factory()->create(['phone' => '+79080003344']);
+        $user = User::factory()->create(['phone' => '+79080003344']);
 
-        // В базе уже есть оплата из демо-данных, поэтому важно изменение,
-        // а не абсолютное число.
-        $before = Payment::count();
-
+        // Пришедшего по ссылке на оплату записываем сами — отправлять его
+        // сначала на форму записи незачем.
         $this->post(route('public.schedule.pay', $schedule->uuid), ['login' => '+79080003344'])
-            ->assertRedirect(route('public.schedule.show', $schedule));
+            ->assertRedirect(self::CONFIRMATION_URL);
 
-        Http::assertNothingSent();
-        $this->assertSame($before, Payment::count());
+        $this->assertDatabaseHas('lesson_users_registrations', [
+            'scheduled_lesson_id' => $schedule->id,
+            'user_id' => $user->id,
+        ]);
     }
 
     /**
-     * Незнакомый телефон отклоняется с понятной ошибкой.
+     * Незнакомый номер на странице оплаты заводит учётку и сразу авторизует её.
      */
-    public function test_unknown_payer_is_rejected(): void
+    public function test_unknown_payer_is_registered_and_logged_in(): void
     {
-        Http::fake();
+        $this->fakeGateway();
 
         $schedule = $this->schedule();
 
-        $this->post(route('public.schedule.pay', $schedule->uuid), ['login' => '+79999999999'])
-            ->assertSessionHasErrors('login');
+        $response = $this->post(route('public.schedule.pay', $schedule->uuid), [
+            'login' => '+79990001234',
+        ]);
 
-        Http::assertNothingSent();
+        $response->assertRedirect(self::CONFIRMATION_URL);
+
+        $user = User::where('phone', '+79990001234')->sole();
+
+        $this->assertSame('79990001234', $user->name);
+        $this->assertDatabaseHas('lesson_users_registrations', [
+            'scheduled_lesson_id' => $schedule->id,
+            'user_id' => $user->id,
+        ]);
+        $this->assertDatabaseHas('payments', ['user_id' => $user->id]);
+
+        // Новую учётку сразу авторизуем: токены лежат в ответе.
+        $this->assertNotEmpty($this->tokenCookiesFrom($response));
+    }
+
+    /**
+     * Существующего посетителя страница оплаты не авторизует: иначе по чужому
+     * номеру можно было бы попасть в чужой кабинет.
+     */
+    public function test_existing_payer_is_not_logged_in(): void
+    {
+        $this->fakeGateway();
+
+        $registration = $this->registration('+79080003355');
+
+        $response = $this->post(
+            route('public.schedule.pay', $registration->schedule->uuid),
+            ['login' => '+79080003355'],
+        );
+
+        $response->assertRedirect(self::CONFIRMATION_URL);
+        $this->assertEmpty($this->tokenCookiesFrom($response));
     }
 
     /**

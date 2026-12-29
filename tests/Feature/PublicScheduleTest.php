@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Lesson;
 use App\Models\LessonRegistration;
 use App\Models\LessonSchedule;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -67,7 +68,7 @@ class PublicScheduleTest extends DatabaseTestCase
         $this->post(route('public.schedule.register', $schedule->uuid), [
             'login' => '8 (905) 111-22-33',
             'comment' => 'Приду впервые',
-        ])->assertRedirect(route('public.schedule.payment', $schedule->uuid));
+        ])->assertRedirect(route('public.schedule.show', $schedule->uuid));
 
         $user = User::where('phone', '+79051112233')->sole();
 
@@ -93,7 +94,7 @@ class PublicScheduleTest extends DatabaseTestCase
         $this->post(route('public.schedule.register', $schedule->uuid), [
             'login' => '+79052223344',
             'nickname' => 'dancer',
-        ])->assertRedirect(route('public.schedule.payment', $schedule->uuid));
+        ])->assertRedirect(route('public.schedule.show', $schedule->uuid));
 
         $this->assertSame('dancer', User::where('phone', '+79052223344')->sole()->name);
     }
@@ -125,7 +126,7 @@ class PublicScheduleTest extends DatabaseTestCase
         $before = User::count();
 
         $this->post(route('public.schedule.register', $schedule->uuid), ['login' => 'veteran'])
-            ->assertRedirect(route('public.schedule.payment', $schedule->uuid));
+            ->assertRedirect(route('public.schedule.show', $schedule->uuid));
 
         $this->assertSame($before, User::count());
         $this->assertDatabaseHas('lesson_users_registrations', [
@@ -253,6 +254,96 @@ class PublicScheduleTest extends DatabaseTestCase
         $this->withCookies($this->loginAs($admin))
             ->get(route('admin.schedules.qr', $foreign))
             ->assertRedirect(route('dashboard'));
+    }
+
+    /**
+     * Записанному посетителю страница предлагает оплату и отмену.
+     */
+    public function test_registered_visitor_sees_payment_and_cancel_buttons(): void
+    {
+        $schedule = $this->futureSchedule('Танго-2');
+        $user = User::factory()->create(['phone' => '+79330000033', 'password' => 'secret-pass']);
+
+        LessonRegistration::factory()->create([
+            'scheduled_lesson_id' => $schedule->id,
+            'user_id' => $user->id,
+        ]);
+
+        $this->withCookies($this->loginAs($user))
+            ->get(route('public.schedule.show', $schedule->uuid))
+            ->assertOk()
+            ->assertSee('Вы записаны на это занятие')
+            ->assertSee('Участие пока не оплачено')
+            ->assertSee('Перейти к оплате')
+            ->assertSee('Отменить запись')
+            ->assertSee(route('public.schedule.payment', $schedule->uuid), escape: false);
+    }
+
+    /**
+     * Отмена записи с публичной страницы работает и возвращает на неё же.
+     */
+    public function test_visitor_can_cancel_registration(): void
+    {
+        $schedule = $this->futureSchedule('Вальс');
+        $user = User::factory()->create(['phone' => '+79340000034', 'password' => 'secret-pass']);
+
+        $registration = LessonRegistration::factory()->create([
+            'scheduled_lesson_id' => $schedule->id,
+            'user_id' => $user->id,
+        ]);
+
+        $this->withCookies($this->loginAs($user))
+            ->delete(route('public.schedule.cancel', $schedule->uuid))
+            ->assertRedirect(route('public.schedule.show', $schedule->uuid))
+            ->assertSessionHas('status', 'Запись отменена.');
+
+        $this->assertDatabaseMissing('lesson_users_registrations', ['id' => $registration->id]);
+    }
+
+    /**
+     * Оплаченную запись отменить нельзя, и кнопки отмены на странице нет.
+     */
+    public function test_paid_registration_cannot_be_cancelled_here(): void
+    {
+        $schedule = $this->futureSchedule('Фокстрот');
+        $user = User::factory()->create(['phone' => '+79350000035', 'password' => 'secret-pass']);
+
+        $registration = LessonRegistration::factory()->create([
+            'scheduled_lesson_id' => $schedule->id,
+            'user_id' => $user->id,
+        ]);
+        Payment::factory()->forRegistration($registration)->paid()->create();
+
+        $cookies = $this->loginAs($user);
+
+        $this->withCookies($cookies)
+            ->get(route('public.schedule.show', $schedule->uuid))
+            ->assertOk()
+            ->assertSee('Участие оплачено')
+            // Формы отмены на странице нет — проверяем именно её, а не текст:
+            // в пояснении ниже слова «отменить запись» всё равно встречаются.
+            ->assertDontSee('name="_method" value="DELETE"', escape: false)
+            ->assertSee('Отменить запись нельзя')
+            // Оплаченному и платить больше незачем.
+            ->assertDontSee('Перейти к оплате');
+
+        $this->withCookies($cookies)
+            ->delete(route('public.schedule.cancel', $schedule->uuid))
+            ->assertSessionHas('warning', fn (string $m) => str_contains($m, 'Отменить запись нельзя'));
+
+        $this->assertDatabaseHas('lesson_users_registrations', ['id' => $registration->id]);
+    }
+
+    /**
+     * Гость чужую запись отменить не может: он не опознан.
+     */
+    public function test_guest_cannot_cancel(): void
+    {
+        $schedule = $this->futureSchedule('Самба');
+
+        $this->delete(route('public.schedule.cancel', $schedule->uuid))
+            ->assertRedirect(route('public.schedule.show', $schedule->uuid))
+            ->assertSessionHas('warning', fn (string $m) => str_contains($m, 'войдите по коду'));
     }
 
     /**

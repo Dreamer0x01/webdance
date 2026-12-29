@@ -63,6 +63,7 @@ Route::post('/payments/yookassa/notify', YooKassaWebhookController::class)
 Route::prefix('s')->name('public.schedule.')->group(function () {
     Route::get('/{schedule:uuid}', [PublicScheduleController::class, 'show'])->name('show');
     Route::post('/{schedule:uuid}', [PublicScheduleController::class, 'register'])->name('register');
+    Route::delete('/{schedule:uuid}', [PublicScheduleController::class, 'cancel'])->name('cancel');
     Route::get('/{schedule:uuid}/pay', [PublicScheduleController::class, 'payment'])->name('payment');
     Route::post('/{schedule:uuid}/pay', [PublicScheduleController::class, 'pay'])->name('pay');
 });

@@ -23,7 +23,47 @@
                         </div>
                     @endif
 
-                    @if ($blocker !== null)
+                    @if (($registration ?? null) !== null)
+                        {{-- Запись уже есть: отсюда её можно отменить или перейти
+                             к оплате. Сама оплата — на соседней странице. --}}
+                        <h2 class="h6 text-secondary text-uppercase mb-3">Ваша запись</h2>
+
+                        <div class="alert {{ ($payment ?? null)?->isPaid() ? 'alert-success' : 'alert-info' }}">
+                            Вы записаны на это занятие.
+                            @if (($payment ?? null)?->isPaid())
+                                Участие оплачено: {{ (int) $payment->amount }} ₽,
+                                {{ mb_strtolower($payment->type->label()) }}.
+                            @else
+                                Участие пока не оплачено.
+                            @endif
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            @unless (($payment ?? null)?->isPaid())
+                                <a href="{{ route('public.schedule.payment', $schedule->uuid) }}"
+                                   class="btn btn-success">
+                                    Перейти к оплате — {{ (int) $schedule->price }} ₽
+                                </a>
+                            @endunless
+
+                            @if (($holdingPayment ?? null) === null)
+                                <form method="POST"
+                                      action="{{ route('public.schedule.cancel', $schedule->uuid) }}"
+                                      onsubmit="return confirm('Отменить запись на это занятие?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-outline-danger">Отменить запись</button>
+                                </form>
+                            @endif
+                        </div>
+
+                        @if (($holdingPayment ?? null) !== null)
+                            <p class="text-secondary small mt-3 mb-0">
+                                Отменить запись нельзя, пока по ней есть оплата.
+                                Для возврата обратитесь к администратору.
+                            </p>
+                        @endif
+                    @elseif ($blocker !== null)
                         <div class="alert alert-secondary mb-0">{{ $blocker }}</div>
                     @else
                         <h2 class="h6 text-secondary text-uppercase mb-3">Записаться на занятие</h2>
@@ -31,6 +71,7 @@
                         <form method="POST" action="{{ route('public.schedule.register', $schedule) }}">
                             @csrf
 
+                            @guest
                             <div class="mb-3">
                                 <label for="login" class="form-label">Телефон или логин</label>
                                 <input type="text" class="form-control @error('login') is-invalid @enderror"
@@ -40,7 +81,9 @@
                                     Если вы у нас впервые, укажите телефон — учётную запись заведём сами.
                                 </div>
                             </div>
+                            @endguest
 
+                            @guest
                             <div class="mb-3">
                                 <label for="nickname" class="form-label">
                                     Логин <span class="text-secondary">— если хотите свой</span>
@@ -49,6 +92,7 @@
                                        id="nickname" name="nickname" value="{{ old('nickname') }}">
                                 <div class="form-text">По умолчанию логином станет номер телефона.</div>
                             </div>
+                            @endguest
 
                             <div class="mb-4">
                                 <label for="comment" class="form-label">
@@ -66,10 +110,13 @@
                 </div>
             </div>
 
-            <p class="text-secondary small mt-3 mb-0">
-                Уже записаны и хотите оплатить?
-                <a href="{{ route('public.schedule.payment', $schedule) }}">Перейти к оплате</a>
-            </p>
+            @if (($registration ?? null) === null)
+                {{-- Записанному дублировать нечего: кнопки уже в карточке выше. --}}
+                <p class="text-secondary small mt-3 mb-0">
+                    Уже записаны и хотите оплатить?
+                    <a href="{{ route('public.schedule.payment', $schedule->uuid) }}">Перейти к оплате</a>
+                </p>
+            @endif
         </div>
     </div>
 @endsection

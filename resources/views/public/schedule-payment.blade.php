@@ -37,13 +37,15 @@
                                 <a href="{{ route('dashboard') }}">Мои занятия</a>
                             </div>
                         </div>
-                    @elseif (($registration ?? null) === null && auth()->check())
-                        {{-- Вошёл, но на это проведение не записан: платить не за что. --}}
-                        <div class="alert alert-warning mb-0">
-                            Вы не записаны на это занятие.
-                            <a href="{{ route('public.schedule.show', $schedule->uuid) }}">Записаться</a>
-                        </div>
                     @else
+                        @if (($registration ?? null) === null && auth()->check())
+                            {{-- Записи ещё нет, но оплата её создаст — отдельный шаг
+                                 записи вошедшему посетителю ни к чему. --}}
+                            <p class="text-secondary">
+                                Оплата включает запись на занятие: отдельно записываться не нужно.
+                            </p>
+                        @endif
+
                     <form method="POST" action="{{ route('public.schedule.pay', $schedule) }}">
                         @csrf
 
