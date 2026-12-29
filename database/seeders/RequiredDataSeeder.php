@@ -13,6 +13,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Обязательные данные, которые должны быть в любой базе проекта, включая боевую.
@@ -74,6 +75,7 @@ class RequiredDataSeeder extends Seeder
                 'room_id' => $rooms->firstWhere('number', 1)->id,
                 'max_students' => 20,
                 'price' => config('studio.default_price'),
+                'uuid' => (string) Str::uuid(),
             ],
         );
 
