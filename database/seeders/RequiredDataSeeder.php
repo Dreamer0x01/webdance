@@ -10,6 +10,7 @@ use App\Models\LessonSchedule;
 use App\Models\Room;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -64,7 +65,9 @@ class RequiredDataSeeder extends Seeder
 
         $rooms = $this->upsertRooms();
 
-        $schedule = LessonSchedule::firstOrCreate(
+        // Без unguarded метка не сохранится: uuid намеренно отсутствует
+        // в #[Fillable] модели, а хук creating здесь молчит из-за WithoutModelEvents.
+        $schedule = Model::unguarded(fn () => LessonSchedule::firstOrCreate(
             [
                 'lesson_id' => $lesson->id,
                 'start_time' => Carbon::parse('2027-01-01 12:00:00'),
@@ -77,7 +80,7 @@ class RequiredDataSeeder extends Seeder
                 'price' => config('studio.default_price'),
                 'uuid' => (string) Str::uuid(),
             ],
-        );
+        ));
 
         LessonRegistration::firstOrCreate([
             'scheduled_lesson_id' => $schedule->id,

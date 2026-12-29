@@ -9,6 +9,7 @@ use App\Models\User;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<LessonSchedule>
@@ -26,6 +27,9 @@ class LessonScheduleFactory extends Factory
             ->setTime(fake()->numberBetween(9, 20), 0);
 
         return [
+            // Метку проставляем здесь, а не полагаемся на хук модели: сидеры
+            // используют WithoutModelEvents, и там события не срабатывают.
+            'uuid' => (string) Str::uuid(),
             'lesson_id' => Lesson::factory(),
             'created_by_user_id' => User::factory()->groupAdmin(),
             'start_time' => $start,

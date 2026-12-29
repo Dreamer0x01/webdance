@@ -42,7 +42,7 @@ return new class extends Migration
         // Значение по умолчанию на стороне MySQL — страховка для вставок мимо
         // событий Eloquent: сидеры используют WithoutModelEvents, и хук creating
         // в модели там не срабатывает. Выражения в DEFAULT доступны с MySQL 8.0.13.
-        //DB::statement('ALTER TABLE `lessons_schedules` MODIFY `uuid` CHAR(36) NOT NULL DEFAULT (UUID())');
+        // DB::statement('ALTER TABLE `lessons_schedules` MODIFY `uuid` CHAR(36) NOT NULL DEFAULT (UUID())');
     }
 
     /**

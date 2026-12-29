@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 #[Table('lessons_schedules')]
 #[WithoutTimestamps]
-#[Fillable(['uuid','lesson_id', 'created_by_user_id', 'start_time', 'end_time', 'room_id', 'max_students', 'price'])]
+#[Fillable(['uuid', 'lesson_id', 'created_by_user_id', 'start_time', 'end_time', 'room_id', 'max_students', 'price'])]
 class LessonSchedule extends Model
 {
     /** @use HasFactory<LessonScheduleFactory> */

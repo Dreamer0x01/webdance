@@ -17,11 +17,11 @@ use Tests\DatabaseTestCase;
 class AuthFlowTest extends DatabaseTestCase
 {
     /**
-     * Анкета не создаёт пользователя сразу — сначала код подтверждения.
+     * Подробная анкета не создаёт пользователя сразу — сначала код подтверждения.
      */
     public function test_registration_form_does_not_create_user_until_code_is_confirmed(): void
     {
-        $response = $this->post('/register', $this->registrationPayload());
+        $response = $this->post(route('register.detailed.store'), $this->registrationPayload());
 
         $response->assertRedirect(route('register.verify'));
         $this->assertDatabaseMissing('users', ['email' => 'novice@svsft.com']);
@@ -32,7 +32,7 @@ class AuthFlowTest extends DatabaseTestCase
      */
     public function test_valid_code_creates_user_and_logs_in(): void
     {
-        $this->post('/register', $this->registrationPayload());
+        $this->post(route('register.detailed.store'), $this->registrationPayload());
 
         $response = $this->post('/register/verify', ['code' => StubSmsCodeProvider::STUB_CODE]);
 
@@ -57,7 +57,7 @@ class AuthFlowTest extends DatabaseTestCase
      */
     public function test_wrong_code_does_not_create_user(): void
     {
-        $this->post('/register', $this->registrationPayload());
+        $this->post(route('register.detailed.store'), $this->registrationPayload());
 
         $response = $this->post('/register/verify', ['code' => '9999']);
 
@@ -70,7 +70,7 @@ class AuthFlowTest extends DatabaseTestCase
      */
     public function test_phone_is_normalized_on_registration(): void
     {
-        $this->post('/register', [...$this->registrationPayload(), 'phone' => '8 (905) 000-00-05']);
+        $this->post(route('register.detailed.store'), [...$this->registrationPayload(), 'phone' => '8 (905) 000-00-05']);
         $this->post('/register/verify', ['code' => StubSmsCodeProvider::STUB_CODE]);
 
         $this->assertDatabaseHas('users', ['phone' => '+79050000005']);

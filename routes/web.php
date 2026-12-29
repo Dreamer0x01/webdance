@@ -20,6 +20,8 @@ Route::get('/', fn () => redirect()->route('dashboard'));
  */
 Route::get('/register', [RegisterController::class, 'create'])->name('register');
 Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+Route::get('/register/detailed', [RegisterController::class, 'createDetailed'])->name('register.detailed');
+Route::post('/register/detailed', [RegisterController::class, 'storeDetailed'])->name('register.detailed.store');
 Route::get('/register/verify', [RegisterController::class, 'showVerify'])->name('register.verify');
 Route::post('/register/verify', [RegisterController::class, 'verify'])->name('register.verify.store');
 

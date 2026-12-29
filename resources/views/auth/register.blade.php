@@ -1,13 +1,19 @@
+{{-- Основная форма регистрации: один телефон и, по желанию, логин.
+     Остальное студии для записи на занятие не нужно — почта выдаётся
+     техническая, входить можно по коду из СМС. --}}
 @extends('layouts.app')
 
 @section('title', 'Регистрация')
 
 @section('content')
     <div class="row justify-content-center">
-        <div class="col-md-7 col-lg-6">
+        <div class="col-md-6 col-lg-5">
             <div class="card">
                 <div class="card-body">
-                    <h1 class="h4 mb-3">Регистрация</h1>
+                    <h1 class="h4 mb-1">Регистрация</h1>
+                    <p class="text-secondary">
+                        Достаточно номера телефона — на него придёт код подтверждения.
+                    </p>
 
                     @if ($errors->any())
                         <div class="alert alert-danger">
@@ -23,60 +29,31 @@
                         @csrf
 
                         <div class="mb-3">
-                            <label for="lastname" class="form-label">Фамилия</label>
-                            <input type="text" class="form-control @error('lastname') is-invalid @enderror"
-                                   id="lastname" name="lastname" value="{{ old('lastname') }}" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="firstname" class="form-label">Имя</label>
-                            <input type="text" class="form-control @error('firstname') is-invalid @enderror"
-                                   id="firstname" name="firstname" value="{{ old('firstname') }}" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="patronymic" class="form-label">Отчество <span class="text-secondary">— если есть</span></label>
-                            <input type="text" class="form-control @error('patronymic') is-invalid @enderror"
-                                   id="patronymic" name="patronymic" value="{{ old('patronymic') }}">
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Никнейм</label>
-                            <input type="text" class="form-control @error('name') is-invalid @enderror"
-                                   id="name" name="name" value="{{ old('name') }}" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Электронная почта</label>
-                            <input type="email" class="form-control @error('email') is-invalid @enderror"
-                                   id="email" name="email" value="{{ old('email') }}" required>
-                        </div>
-
-                        <div class="mb-3">
                             <label for="phone" class="form-label">Телефон</label>
                             <input type="tel" class="form-control @error('phone') is-invalid @enderror"
                                    id="phone" name="phone" value="{{ old('phone') }}"
-                                   placeholder="+7 901 000-00-01" required>
-                            <div class="form-text">На этот номер придёт код подтверждения.</div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Пароль</label>
-                            <input type="password" class="form-control @error('password') is-invalid @enderror"
-                                   id="password" name="password" required>
-                            <div class="form-text">Не короче восьми символов.</div>
+                                   placeholder="+7 901 000-00-01" required autofocus>
                         </div>
 
                         <div class="mb-4">
-                            <label for="password_confirmation" class="form-label">Пароль ещё раз</label>
-                            <input type="password" class="form-control"
-                                   id="password_confirmation" name="password_confirmation" required>
+                            <label for="name" class="form-label">
+                                Логин <span class="text-secondary">— необязательно</span>
+                            </label>
+                            <input type="text" class="form-control @error('name') is-invalid @enderror"
+                                   id="name" name="name" value="{{ old('name') }}">
+                            <div class="form-text">Если не указать, логином станет номер телефона.</div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100">Получить код подтверждения</button>
+                        <button type="submit" class="btn btn-primary w-100">Получить код</button>
                     </form>
 
-                    <p class="mt-3 mb-0 text-secondary">
+                    <hr class="my-4">
+
+                    <p class="mb-0 text-secondary">
+                        Хотите сразу указать ФИО, почту и пароль?
+                        <a href="{{ route('register.detailed') }}">Подробная анкета</a>
+                    </p>
+                    <p class="mb-0 text-secondary">
                         Уже зарегистрированы? <a href="{{ route('login') }}">Войти</a>
                     </p>
                 </div>
