@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('created_by_user_id')->nullable(false);
             $table->unsignedBigInteger('lesson_id')->nullable(false);
-            $table->timestamp('start_time')->nullable(false);
-            $table->timestamp('end_time')->nullable(false);
+            $table->timestamp('start_time')->nullable(true);
+            $table->timestamp('end_time')->nullable(true);
             $table->integer('room_number')->nullable(false);
             $table->unsignedInteger('max_students')->nullable(false)->default(1);
         });
